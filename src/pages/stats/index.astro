@@ -1,0 +1,137 @@
+---
+// Counts are computed here, at build time, from the same cases.json the
+// decision list uses. There is no separate statistics file to get out of date.
+import Base from "../../layouts/Base.astro";
+import cases from "../../data/cases.json";
+import meta from "../../data/meta.json";
+import { formatDate, formatSplit, termLabel } from "../../lib/format.mjs";
+import { authorship, lineupCases, majorityRates, splitsByTerm, summarize } from "../../lib/stats.mjs";
+
+const summary = summarize(cases);
+const splits = splitsByTerm(cases);
+const rates = majorityRates(cases);
+const authors = authorship(cases);
+const maxSplit = Math.max(1, ...splits.rows.map((row) => row.total));
+const lined = lineupCases(cases).length;
+---
+<Base current="stats" title="Stats">
+  <h1>How the Court voted</h1>
+  <p class="lede">
+    These counts use argued cases whose syllabus lineup was fully read: {lined} opinions.
+    Unsigned per curiams, decrees, and lineups the program could not confirm are left out.
+    They are not counted as unanimous.
+  </p>
+  <p class="fine">Data retrieved {formatDate(meta.retrieved)} from the Court’s slip-opinion lists. <a href="/sources">How a vote is counted, and where it comes from.</a></p>
+
+  <div class="stat-grid">
+    <article class="stat"><b>{summary.opinions}</b> opinions on the lists</article>
+    <article class="stat"><b>{summary.merits}</b> argued cases</article>
+    <article class="stat"><b>{summary.lined}</b> with a full lineup</article>
+    <article class="stat"><b>{summary.unanimous}</b> unanimous lineups</article>
+  </div>
+
+  <h2>Unanimous and divided</h2>
+  <p>
+    Of the {summary.lined} argued cases with a full lineup, {summary.unanimous} had no dissent and {summary.divided} were divided.
+    {summary.noSingleSplit > 0 && (
+      <span> {summary.noSingleSplit} of the divided cases have no single split such as 6–3, because at least one justice voted both ways.</span>
+    )}
+  </p>
+  <p class="fine">
+    A justice who concurred only in the judgment is counted with the Court’s result.
+    A justice who “joined in part” is counted on the side of the opinion they joined.
+    A justice who both concurred and dissented is not given a side, so that case has no single split.
+    {summary.unsigned} argued cases had no per-justice list in the syllabus, and {summary.unconfirmed} lineups were left unconfirmed.
+  </p>
+
+  <h2>Vote splits by term</h2>
+  <div class="scroll">
+    <table>
+      <thead>
+        <tr>
+          <th>Split</th>
+          {splits.terms.map((term) => <th class="num">{term}</th>)}
+          <th class="num">Total</th>
+        </tr>
+      </thead>
+      <tbody>
+        {splits.rows.map((row) => (
+          <tr>
+            <td>{formatSplit(row.split)}</td>
+            {splits.terms.map((term) => <td class="num">{row.byTerm[term] || ""}</td>)}
+            <td class="num">{row.total}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  </div>
+  <div class="bars" style="margin-top: 1rem;">
+    {splits.rows.map((row) => (
+      <div class="bar-row">
+        <span>{formatSplit(row.split)}</span>
+        <div class="bar" aria-hidden="true"><span style={`width: ${(100 * row.total) / maxSplit}%`}></span></div>
+        <span>{row.total}</span>
+      </div>
+    ))}
+  </div>
+
+  <h2>How often each justice is with the majority</h2>
+  <p class="fine">
+    Share of argued cases, with a clean side, in which the justice was with the Court’s judgment.
+    Recusals and votes both ways are left out of that justice’s denominator.
+  </p>
+  <div class="scroll">
+    <table>
+      <thead>
+        <tr>
+          <th>Justice</th>
+          <th class="num">With the judgment</th>
+          <th class="num">Cases counted</th>
+          <th class="num">Rate</th>
+        </tr>
+      </thead>
+      <tbody>
+        {rates.map((row) => (
+          <tr>
+            <td>{row.fullName}</td>
+            <td class="num">{row.withJudgment}</td>
+            <td class="num">{row.participated}</td>
+            <td class="num">{row.rate === null ? "—" : `${Math.round(row.rate * 100)}%`}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  </div>
+
+  <h2>Who wrote</h2>
+  <p class="fine">An opinion of the Court is counted apart from a judgment announcement, a concurrence, a dissent, or an opinion that goes both ways.</p>
+  <div class="scroll">
+    <table>
+      <thead>
+        <tr>
+          <th>Justice</th>
+          <th class="num">Opinion of the Court</th>
+          <th class="num">Judgment announced</th>
+          <th class="num">Concurrences</th>
+          <th class="num">Dissents</th>
+          <th class="num">Both ways</th>
+        </tr>
+      </thead>
+      <tbody>
+        {authors.map((row) => (
+          <tr>
+            <td>{row.lastName}</td>
+            <td class="num">{row.court}</td>
+            <td class="num">{row.judgment}</td>
+            <td class="num">{row.concurrences}</td>
+            <td class="num">{row.dissents}</td>
+            <td class="num">{row.mixed}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  </div>
+
+  <p><a href="/stats/agreement">Justice-to-justice agreement</a></p>
+  <p class="fine">Terms in this file: {splits.terms.map((term) => termLabel(term)).join(", ")}.</p>
+</Base>

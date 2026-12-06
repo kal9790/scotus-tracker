@@ -1,0 +1,97 @@
+---
+// One page per opinion. The file name [slug].astro means the address is
+// /cases/ot2024-24-43 and the slug comes from cases.json.
+import Base from "../../layouts/Base.astro";
+import cases from "../../data/cases.json";
+import { authorBlurb, docketUrl, formatDate, kindLabel, roleLabel, termLabel, voteSummary } from "../../lib/format.mjs";
+import { sideOf } from "../../lib/stats.mjs";
+
+export function getStaticPaths() {
+  return cases.map((item) => ({
+    params: { slug: item.id },
+    props: { item },
+  }));
+}
+
+const { item } = Astro.props;
+const docket = docketUrl(item.docket);
+const groups = [
+  { title: "With the Court’s judgment", side: "with", className: "with" },
+  { title: "Dissent", side: "against", className: "against" },
+  { title: "Both ways", side: "mixed", className: "mixed" },
+  { title: "Did not participate", side: "out", className: "out" },
+];
+const lined = item.voteStatus === "complete" && item.justices;
+---
+<Base current="decisions" title={item.name}>
+  <p class="fine"><a href="/">All decisions</a> · {termLabel(item.term)}</p>
+  <h1>{item.name}</h1>
+  <div class="meta-row">
+    <span>No. {item.docket}</span>
+    <span>Decided {formatDate(item.decided)}</span>
+    {item.citation && <span>{item.citation}</span>}
+    <span class="pill quiet">{kindLabel(item.kind)}</span>
+    <span class:list={["pill", item.split ? "split" : "warn"]}>{voteSummary(item)}</span>
+  </div>
+  <p>{authorBlurb(item)}.</p>
+
+  {item.voteStatus === "unsigned" && (
+    <div class="callout warn">
+      <strong>Votes not listed.</strong>
+      The syllabus does not say how each justice voted. That is not the same thing as a unanimous Court.
+      Open the PDF to see whether any justice noted a disagreement. This site does not fill in the blank.
+    </div>
+  )}
+  {item.voteStatus === "unconfirmed" && (
+    <div class="callout warn">
+      <strong>Lineup not confirmed.</strong>
+      {item.note}
+    </div>
+  )}
+  {item.voteStatus === "unread" && (
+    <div class="callout warn">
+      <strong>PDF not read.</strong>
+      {item.note}
+    </div>
+  )}
+  {item.note && item.voteStatus === "complete" && <p class="fine">{item.note}</p>}
+
+  {lined && (
+    <div class="bench">
+      {groups.map((group) => {
+        const people = item.justices.filter((justice) => sideOf(justice.role) === group.side);
+        if (people.length === 0) return null;
+        return (
+          <section class="bench-group">
+            <h2>{group.title}</h2>
+            <div class="justice-row">
+              {people.map((justice) => (
+                <article class:list={["justice", group.className]}>
+                  <strong>{justice.fullName}</strong>
+                  <span>{roleLabel(justice.role)}</span>
+                </article>
+              ))}
+            </div>
+          </section>
+        );
+      })}
+    </div>
+  )}
+
+  {item.lineupSentence && (
+    <section>
+      <h2>From the official syllabus</h2>
+      <blockquote class="syllabus">{item.lineupSentence}</blockquote>
+      <p class="fine">
+        This sentence is copied from the syllabus at the front of the Court’s opinion, so the lineup can be checked.
+        The opinion itself, not the syllabus, is the decision. Slip opinions can be corrected before they are printed in the U.S. Reports.
+      </p>
+    </section>
+  )}
+
+  <div class="links">
+    <a href={item.pdfUrl}>Official opinion PDF</a>
+    {docket && <a class="secondary" href={docket}>Official docket</a>}
+    <a class="secondary" href={item.listUrl}>Opinion list for this term</a>
+  </div>
+</Base>

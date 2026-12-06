@@ -1,0 +1,58 @@
+---
+import Base from "../../layouts/Base.astro";
+import cases from "../../data/cases.json";
+import { agreement, lineupCases } from "../../lib/stats.mjs";
+
+const matrix = agreement(cases);
+const lined = lineupCases(cases).length;
+
+function cellStyle(same, shared) {
+  if (!shared) return "background:#f7f4ee;color:#5c6675";
+  const rate = same / shared;
+  const t = Math.max(0, Math.min(1, (rate - 0.4) / 0.6));
+  const red = Math.round(243 - t * (243 - 27));
+  const green = Math.round(239 - t * (239 - 51));
+  const blue = Math.round(230 - t * (230 - 88));
+  const color = t > 0.72 ? "#f7f3ea" : "#1c2430";
+  return `background:rgb(${red},${green},${blue});color:${color}`;
+}
+---
+<Base current="agreement" title="Agreement">
+  <h1>Where the justices agreed</h1>
+  <p class="lede">
+    Each cell is the share of argued cases in which the two justices took the same side of the judgment.
+    The count underneath is how many cases both of them had a clean side in.
+  </p>
+  <p class="fine">
+    Built from {lined} argued cases with a full lineup. A concurrence in the judgment counts as agreement with the majority.
+    A vote both ways, or a justice who did not participate, drops that justice out of that case only.
+    Darker blue means they agreed more often. The percent is what matters; the color is only a guide.
+  </p>
+  <div class="scroll">
+    <table class="heat">
+      <thead>
+        <tr>
+          <th></th>
+          {matrix.names.map((name) => <th>{name}</th>)}
+        </tr>
+      </thead>
+      <tbody>
+        {matrix.names.map((rowName) => (
+          <tr>
+            <th>{rowName}</th>
+            {matrix.names.map((columnName) => {
+              const cell = matrix.cells[rowName][columnName];
+              const label = cell.shared ? `${Math.round((100 * cell.same) / cell.shared)}%` : "—";
+              return (
+                <td style={cellStyle(cell.same, cell.shared)}>
+                  {label}
+                  <small>{cell.shared ? cell.shared : ""}</small>
+                </td>
+              );
+            })}
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  </div>
+</Base>

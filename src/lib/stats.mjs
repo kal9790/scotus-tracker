@@ -1,0 +1,152 @@
+// Counts for the stats pages.
+// Every number comes from cases whose syllabus lineup was fully read.
+// Opinions with no per-justice lineup are not treated as unanimous.
+
+import { JUSTICES } from "./justices.mjs";
+
+const WITH_ROLES = new Set([
+  "majority_author",
+  "joined_majority",
+  "joined_and_concurred",
+  "joined_in_part",
+  "judgment_author",
+  "joined_judgment",
+  "concur_judgment",
+  "concurred",
+]);
+
+const AGAINST_ROLES = new Set(["dissent_author", "joined_dissent", "dissent_in_part"]);
+
+export function sideOf(role) {
+  if (WITH_ROLES.has(role)) return "with";
+  if (AGAINST_ROLES.has(role)) return "against";
+  if (role === "mixed") return "mixed";
+  if (role === "recused") return "out";
+  return "unknown";
+}
+
+export function lineupCases(cases) {
+  return cases.filter((item) => item.kind === "merits" && item.voteStatus === "complete" && item.justices);
+}
+
+export function summarize(cases) {
+  const merits = cases.filter((item) => item.kind === "merits");
+  const lined = lineupCases(cases);
+  const unanimous = lined.filter((item) => item.unanimous);
+  const divided = lined.filter((item) => item.unanimous === false);
+  const noSingleSplit = lined.filter((item) => !item.split);
+  return {
+    opinions: cases.length,
+    merits: merits.length,
+    applications: cases.filter((item) => item.kind === "application").length,
+    other: cases.filter((item) => item.kind !== "merits" && item.kind !== "application").length,
+    lined: lined.length,
+    unsigned: merits.filter((item) => item.voteStatus === "unsigned").length,
+    unconfirmed: merits.filter((item) => item.voteStatus === "unconfirmed").length,
+    unread: merits.filter((item) => item.voteStatus === "unread").length,
+    unanimous: unanimous.length,
+    divided: divided.length,
+    noSingleSplit: noSingleSplit.length,
+  };
+}
+
+export function splitsByTerm(cases) {
+  const lined = lineupCases(cases).filter((item) => item.split);
+  const terms = [...new Set(cases.map((item) => item.term))].sort((a, b) => a - b);
+  const splits = [...new Set(lined.map((item) => item.split))].sort(compareSplits);
+  const rows = splits.map((split) => {
+    const byTerm = {};
+    for (const term of terms) byTerm[term] = 0;
+    let total = 0;
+    for (const item of lined) {
+      if (item.split !== split) continue;
+      byTerm[item.term] += 1;
+      total += 1;
+    }
+    return { split, byTerm, total };
+  });
+  return { terms, rows };
+}
+
+function compareSplits(a, b) {
+  const [aWith, aAgainst] = a.split("-").map(Number);
+  const [bWith, bAgainst] = b.split("-").map(Number);
+  if (bWith !== aWith) return bWith - aWith;
+  return aAgainst - bAgainst;
+}
+
+export function majorityRates(cases) {
+  const lined = lineupCases(cases);
+  return JUSTICES.map((justice) => {
+    let participated = 0;
+    let withJudgment = 0;
+    for (const item of lined) {
+      const vote = item.justices.find((row) => row.lastName === justice.lastName);
+      const side = sideOf(vote?.role);
+      if (side !== "with" && side !== "against") continue;
+      participated += 1;
+      if (side === "with") withJudgment += 1;
+    }
+    return {
+      lastName: justice.lastName,
+      fullName: justice.fullName,
+      participated,
+      withJudgment,
+      rate: participated ? withJudgment / participated : null,
+    };
+  });
+}
+
+export function authorship(cases) {
+  const lined = lineupCases(cases);
+  return JUSTICES.map((justice) => {
+    const row = {
+      lastName: justice.lastName,
+      fullName: justice.fullName,
+      court: 0,
+      judgment: 0,
+      concurrences: 0,
+      dissents: 0,
+      mixed: 0,
+    };
+    for (const item of lined) {
+      const vote = item.justices.find((entry) => entry.lastName === justice.lastName);
+      if (!vote) continue;
+      if (vote.role === "majority_author") row.court += 1;
+      if (vote.role === "judgment_author") row.judgment += 1;
+      if (vote.role === "dissent_author") row.dissents += 1;
+      if (vote.wrote && (vote.role === "joined_and_concurred" || vote.role === "concurred" || vote.role === "concur_judgment")) {
+        row.concurrences += 1;
+      }
+      if (vote.wrote && vote.role === "mixed") row.mixed += 1;
+    }
+    return row;
+  });
+}
+
+export function agreement(cases) {
+  const lined = lineupCases(cases);
+  const names = JUSTICES.map((justice) => justice.lastName);
+  const cells = {};
+  for (const a of names) {
+    cells[a] = {};
+    for (const b of names) cells[a][b] = { same: 0, shared: 0 };
+  }
+  for (const item of lined) {
+    const side = {};
+    for (const vote of item.justices) side[vote.lastName] = sideOf(vote.role);
+    for (const a of names) {
+      if (side[a] !== "with" && side[a] !== "against") continue;
+      for (const b of names) {
+        if (side[b] !== "with" && side[b] !== "against") continue;
+        cells[a][b].shared += 1;
+        if (side[a] === side[b]) cells[a][b].same += 1;
+      }
+    }
+  }
+  return { names, cells };
+}
+
+export function termsIn(cases) {
+  return [...new Set(cases.map((item) => item.term))].sort((a, b) => b - a);
+}
