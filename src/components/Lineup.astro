@@ -1,0 +1,116 @@
+---
+// Compact vote lineup. A concurrence, including a concurrence in the
+// judgment, stays with the majority because that justice agreed with
+// the disposition. Only a dissent goes in the other group. A vote that
+// is only "in part" keeps a marker. Mixed votes and recusals are not
+// forced into either group.
+import { formatSplit, roleLabel } from "../lib/format.mjs";
+import { initialsFor, portraitFor } from "../lib/portraits.mjs";
+import { sideOf } from "../lib/stats.mjs";
+
+const { item } = Astro.props;
+const people = item.justices ?? [];
+
+function markersFor(justice) {
+  const markers = [];
+  if (justice.role === "majority_author") {
+    markers.push({ text: "Opinion", label: "Wrote the opinion of the Court" });
+  } else if (justice.role === "judgment_author") {
+    markers.push({ text: "Opinion", label: "Announced the judgment of the Court" });
+  }
+  if (justice.role === "concur_judgment") {
+    markers.push({ text: "Concurring in the judgment", label: "Concurring in the judgment" });
+  } else if (justice.role === "concurred" || justice.role === "joined_and_concurred") {
+    markers.push({ text: "Concurrence", label: roleLabel(justice.role) });
+  }
+  if (justice.role === "joined_in_part") {
+    markers.push({ text: "In part", label: roleLabel(justice.role) });
+    if (justice.wrote) markers.push({ text: "Concurrence", label: "Filed an opinion concurring in part" });
+  }
+  if (justice.role === "dissent_author") {
+    markers.push({ text: "Wrote", label: "Wrote a dissent" });
+  }
+  if (justice.role === "dissent_in_part") {
+    markers.push({ text: "In part", label: roleLabel(justice.role) });
+  }
+  if (justice.role === "mixed") {
+    markers.push({ text: "Both ways", label: roleLabel(justice.role) });
+  }
+  return markers;
+}
+
+const groups = [
+  { key: "with", title: "Majority", people: people.filter((justice) => sideOf(justice.role) === "with") },
+  { key: "against", title: "Dissent", people: people.filter((justice) => sideOf(justice.role) === "against") },
+].filter((group) => group.people.length > 0);
+
+const aside = [
+  { key: "mixed", title: "No single side", people: people.filter((justice) => sideOf(justice.role) === "mixed") },
+  { key: "out", title: "Did not participate", people: people.filter((justice) => sideOf(justice.role) === "out") },
+].filter((group) => group.people.length > 0);
+
+const tally = item.split ? formatSplit(item.split) : "No single split";
+---
+
+<section class="lineup" aria-label="Vote lineup">
+  <div class="lineup-head">
+    <p class="lineup-tally">{tally}</p>
+    <p class="fine">Concurrences, including concurrences in the judgment, count with the majority.</p>
+  </div>
+  <div class:list={["lineup-groups", groups.length < 2 && "solo"]}>
+    {groups.map((group) => (
+      <div class:list={["lineup-group", group.key]}>
+        <h2>{group.title}</h2>
+        <ul class="people">
+          {group.people.map((justice) => {
+            const portrait = portraitFor(justice.lastName);
+            const markers = markersFor(justice);
+            return (
+              <li class="person">
+                {portrait?.src ? (
+                  <img src={portrait.src} alt={justice.fullName} width="36" height="36" />
+                ) : (
+                  <span class="initials" role="img" aria-label={justice.fullName}>{initialsFor(justice.fullName)}</span>
+                )}
+                <span class="last" aria-hidden="true">{justice.lastName}</span>
+                {markers.map((marker) => (
+                  <span class="badge" title={marker.label}>
+                    {marker.text}
+                    {marker.text !== marker.label && <span class="sr-only">, {marker.label}</span>}
+                  </span>
+                ))}
+              </li>
+            );
+          })}
+        </ul>
+      </div>
+    ))}
+  </div>
+  {aside.map((group) => (
+    <div class:list={["lineup-group", "aside", group.key]}>
+      <h2>{group.title}</h2>
+      <ul class="people">
+        {group.people.map((justice) => {
+          const portrait = portraitFor(justice.lastName);
+          const markers = markersFor(justice);
+          return (
+            <li class="person">
+              {portrait?.src ? (
+                <img src={portrait.src} alt={justice.fullName} width="36" height="36" />
+              ) : (
+                <span class="initials" role="img" aria-label={justice.fullName}>{initialsFor(justice.fullName)}</span>
+              )}
+              <span class="last" aria-hidden="true">{justice.lastName}</span>
+              {markers.map((marker) => (
+                <span class="badge" title={marker.label}>
+                  {marker.text}
+                  {marker.text !== marker.label && <span class="sr-only">, {marker.label}</span>}
+                </span>
+              ))}
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  ))}
+</section>

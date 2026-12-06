@@ -37,7 +37,124 @@ export function normalizeOpinionText(text) {
   cleaned = cleaned.replace(/([A-Za-z])-\n\s*([A-Za-z])/g, "$1$2");
   cleaned = cleaned.replace(/Page\s+Proof\s+Pending\s+Publication/gi, " ");
   cleaned = cleaned.replace(/\s+/g, " ").trim();
-  return repairJusticeBreaks(cleaned);
+  // Running heads sit in the middle of the lineup once line breaks are gone:
+  // "Cite as", "Syllabus", "Opinion of the Court", a page's case name.
+  return stripRunningHeads(repairJusticeBreaks(cleaned));
+}
+
+// Slip opinions repeat a header and footer on every page. After the line
+// breaks are flattened, that text lands inside the quoted syllabus.
+// Only the running head is removed. "the opinion of the Court" stays.
+function stripRunningHeads(text) {
+  let result = text;
+  result = result.replace(/_{2,}/g, " ");
+  result = result.replace(
+    /(?:\s|^)\d{1,3}\s+Cite as:\s*\d+\s+U\.\s*S\.\s+(?:_+\s*)?\d*\s*\(\d{4}\)(?:\s+\d+)?/gi,
+    " ",
+  );
+  result = result.replace(
+    /\bCite as:\s*\d+\s+U\.\s*S\.\s+(?:_+\s*)?\d*\s*\(\d{4}\)(?:\s+\d+)?/gi,
+    " ",
+  );
+  result = result.replace(/\bOpinion of the Court\b/g, " ");
+  result = result.replace(/\bOCTOBER TERM,?\s*\d{4}\b/g, " ");
+  result = result.replace(/\bSyllabus\b/g, " ");
+  result = result.replace(/\bSUPREME COURT OF THE UNITED STATES\b/g, " ");
+  result = result.replace(/\bNOTICE:\s*/g, " ");
+  result = result.replace(/\bON (?:APPLICATION|WRIT|PETITION|APPEAL)\b(?:\s+[A-Z][A-Z]+)*/g, " ");
+  result = result.replace(/\bNo\.\s+\d+[A-Za-z]*\d*\b/g, " ");
+  result = result.replace(
+    /\[(?:January|February|March|April|May|June|July|August|September|October|November|December)\s+\d{1,2},\s+\d{4}\]/g,
+    " ",
+  );
+  result = stripCaptions(result);
+  return result.replace(/\s+/g, " ").trim();
+}
+
+// Running captions look like "586 COX COMMUNICATIONS, INC. v. SONY MUSIC
+// ENTERTAINMENT". This walks out from each "v." instead of using a regex
+// that can choke on a long opinion.
+function stripCaptions(text) {
+  const isWord = (token) => /^(?:[A-Z]{2,}[A-Z0-9&'’./-]*|[A-Z]\.)$/.test(token);
+  let out = "";
+  let i = 0;
+  while (i < text.length) {
+    const v = text.indexOf(" v. ", i);
+    if (v < 0) {
+      out += text.slice(i);
+      break;
+    }
+    let start = v;
+    let left = 0;
+    let p = v;
+    while (left < 16 && v - p < 180) {
+      let q = p - 1;
+      while (q >= i && text[q] === " ") q -= 1;
+      if (q < i) break;
+      const tokenEnd = q + 1;
+      while (q >= i && /[A-Z0-9&'’./,-]/.test(text[q])) q -= 1;
+      const token = text.slice(q + 1, tokenEnd).replace(/,+$/, "");
+      if (/^\d{1,4}$/.test(token)) {
+        start = q + 1;
+        p = q + 1;
+        continue;
+      }
+      if (!isWord(token)) break;
+      start = q + 1;
+      p = q + 1;
+      left += 1;
+    }
+    let end = v + 4;
+    let right = 0;
+    let r = v + 4;
+    while (right < 14 && r - v < 160) {
+      while (r < text.length && text[r] === " ") r += 1;
+      const tokenStart = r;
+      while (r < text.length && /[A-Z0-9&'’./,-]/.test(text[r])) r += 1;
+      if (r === tokenStart) break;
+      const token = text.slice(tokenStart, r).replace(/,+$/, "");
+      if (!isWord(token)) break;
+      end = r;
+      right += 1;
+    }
+    if (left >= 1 && right >= 1) {
+      out += `${text.slice(i, start)} `;
+      i = end;
+    } else {
+      out += text.slice(i, v + 4);
+      i = v + 4;
+    }
+  }
+  return out;
+}
+
+// Drop a counsel name or a stray initial that survived after the vote sentences.
+function trimLineupNoise(text) {
+  let result = stripRunningHeads(text);
+  result = result.replace(/,?\s+\d+\s+U\.\s*S\.\s+\d+,?\s*$/i, "");
+  // "post, p. 165 Lisa S." — a counsel name stuck to the page pin, with no period between them.
+  result = result.replace(/(\d)\s+(?:[A-Z](?:\.|[a-z]+(?:-[A-Z][a-z]+)?))(?:\s+[A-Z](?:\.|[a-z]+(?:-[A-Z][a-z]+)?)){0,5}\.?\s*$/, "$1.");
+  for (let pass = 0; pass < 8; pass += 1) {
+    const match = result.match(/^(.*\.)\s+(\S[\s\S]*)$/);
+    if (!match || !isNoiseTail(match[2])) break;
+    result = match[1].trim();
+  }
+  return result.replace(/\s+/g, " ").trim();
+}
+
+function isNoiseTail(tail) {
+  const trimmed = tail.trim().replace(/[.,\s]+$/, "");
+  if (!trimmed) return false;
+  if (/\breargued\b|\bargued the cause\b|\bon the briefs\b/i.test(trimmed)) return true;
+  if (/\b(delivered|announced|filed|joined|took|concurr|dissent)\b/i.test(trimmed)) return false;
+  if (/^\d+$/.test(trimmed)) return false;
+  if (/^[A-Z]$/.test(trimmed)) return true;
+  if (/^v\.?$/i.test(trimmed)) return true;
+  if (/^Counsel\b/i.test(trimmed)) return true;
+  if (/\bby appointment of the Court\b/i.test(trimmed)) return true;
+  // "Henry C. Whitaker, Solicitor General of Florida", "Tobias S. Loss-Eaton".
+  const name = "(?:[A-Z][a-z]+(?:-[A-Z][a-z]+)?|[A-Z]\\.?|Solicitor|General|of|and|,)";
+  return new RegExp(`^(?:${name}|\\s)+$`).test(trimmed);
 }
 
 // "JACK- SON" and "Jack- 179 Cite as: … Syllabus son" are the same name
@@ -155,8 +272,16 @@ function extractLineupChunk(flat) {
     rest.search(/\bJUSTICE\s+[A-Z]+\s+(?:delivered|announced)\b/),
     rest.search(/\bJustice\s+[A-Z][a-z]+\s+(?:delivered|announced)\b/),
   ].filter((index) => index > 40);
-  const cut = stops.length ? Math.min(...stops) : 1600;
-  return restoreFiled(rest.slice(0, cut)).trim();
+  const stopsAlso = [
+    rest.search(/\bCounsel\b/),
+    rest.search(/\bSolicitor General\b/),
+    rest.search(/\b(?:re)?argued\b/i),
+    rest.search(/\bSUPREME COURT OF THE UNITED STATES\b/),
+    rest.search(/\bON APPLICATION\b/),
+    rest.search(/\bNOTICE:\b/),
+  ].filter((index) => index > 40);
+  const end = [...stops, ...stopsAlso].length ? Math.min(...stops, ...stopsAlso) : 1600;
+  return trimLineupNoise(restoreFiled(rest.slice(0, end)).trim());
 }
 
 function splitSentences(chunk) {

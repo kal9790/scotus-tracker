@@ -188,6 +188,48 @@ Daniel R. Ortiz argued the cause
   assert.equal(role.Jackson, "dissent_author");
 });
 
+test("running heads are stripped from the quoted syllabus", () => {
+  const ames = `
+JACKSON, J., delivered the opinion for a unanimous Court. THOMAS, J., filed a concurring opinion, in which GORSUCH, J., joined.
+_________________
+_________________
+1 Cite as: 605 U. S. ____ (2025)
+Opinion of the Court
+NOTICE: This opinion is subject to formal revision before publication in the United States Reports.
+`;
+  const amesResult = parseLineup(ames, { slipAuthorLastName: "Jackson" });
+  assert.equal(amesResult.voteStatus, "complete");
+  assert.equal(amesResult.split, "9-0");
+  assert.match(amesResult.lineupSentence, /JACKSON, J\., delivered the opinion for a unanimous Court/);
+  assert.match(amesResult.lineupSentence, /THOMAS, J\., filed a concurring opinion/);
+  assert.doesNotMatch(amesResult.lineupSentence, /Cite as|Syllabus|OCTOBER TERM|Opinion of the Court|_{2,}|NOTICE:/);
+
+  const midSentence = `
+Kagan, J., delivered the opinion of the Court, in which Roberts, C. J., and Alito, Sotomayor, Gorsuch, Kavanaugh, Barrett, and Jackson,
+OCTOBER TERM 2025
+Cite as: 608 U. S. 713 (2026) 717
+Opinion of the Court
+JJ., joined. Thomas, J., filed a dissenting opinion.
+`;
+  const midResult = parseLineup(midSentence, { slipAuthorLastName: "Kagan" });
+  assert.equal(midResult.voteStatus, "complete");
+  assert.equal(midResult.split, "8-1");
+  assert.match(midResult.lineupSentence, /the opinion of the Court/);
+  assert.match(midResult.lineupSentence, /Jackson, JJ\., joined/);
+  assert.doesNotMatch(midResult.lineupSentence, /Cite as|Syllabus|OCTOBER TERM|Opinion of the Court/);
+
+  const caption = `
+Thomas, J., delivered the opinion of the Court, in which Roberts, C. J., and Alito, Kagan, Gorsuch, Kavanaugh, and Barrett, JJ., joined. Sotomayor, J., filed an opinion concurring in the judgment, in which Jackson, J., joined, post, p. 596.
+586 COX COMMUNICATIONS, INC. v. SONY MUSIC ENTERTAINMENT Syllabus
+E. Joshua Rosenkranz argued the cause for petitioner.
+`;
+  const captionResult = parseLineup(caption, { slipAuthorLastName: "Thomas" });
+  assert.equal(captionResult.voteStatus, "complete");
+  assert.equal(captionResult.split, "9-0");
+  assert.match(captionResult.lineupSentence, /post, p\. 596\./);
+  assert.doesNotMatch(captionResult.lineupSentence, /COX|Syllabus|Rosenkranz|Cite as/);
+});
+
 test("a syllabus author who disagrees with the opinion list is not confirmed", () => {
   const result = parseLineup(CREATIVE, { slipAuthorLastName: "Roberts" });
   assert.equal(result.voteStatus, "unconfirmed");

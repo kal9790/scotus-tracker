@@ -2,9 +2,9 @@
 // One page per opinion. The file name [slug].astro means the address is
 // /cases/ot2024-24-43 and the slug comes from cases.json.
 import Base from "../../layouts/Base.astro";
+import Lineup from "../../components/Lineup.astro";
 import cases from "../../data/cases.json";
-import { authorBlurb, docketUrl, formatDate, kindLabel, roleLabel, termLabel, voteSummary } from "../../lib/format.mjs";
-import { sideOf } from "../../lib/stats.mjs";
+import { authorBlurb, docketUrl, formatDate, kindLabel, termLabel, voteSummary } from "../../lib/format.mjs";
 
 export function getStaticPaths() {
   return cases.map((item) => ({
@@ -15,12 +15,6 @@ export function getStaticPaths() {
 
 const { item } = Astro.props;
 const docket = docketUrl(item.docket);
-const groups = [
-  { title: "With the Court’s judgment", side: "with", className: "with" },
-  { title: "Dissent", side: "against", className: "against" },
-  { title: "Both ways", side: "mixed", className: "mixed" },
-  { title: "Did not participate", side: "out", className: "out" },
-];
 const lined = item.voteStatus === "complete" && item.justices;
 ---
 <Base current="decisions" title={item.name}>
@@ -56,27 +50,7 @@ const lined = item.voteStatus === "complete" && item.justices;
   )}
   {item.note && item.voteStatus === "complete" && <p class="fine">{item.note}</p>}
 
-  {lined && (
-    <div class="bench">
-      {groups.map((group) => {
-        const people = item.justices.filter((justice) => sideOf(justice.role) === group.side);
-        if (people.length === 0) return null;
-        return (
-          <section class="bench-group">
-            <h2>{group.title}</h2>
-            <div class="justice-row">
-              {people.map((justice) => (
-                <article class:list={["justice", group.className]}>
-                  <strong>{justice.fullName}</strong>
-                  <span>{roleLabel(justice.role)}</span>
-                </article>
-              ))}
-            </div>
-          </section>
-        );
-      })}
-    </div>
-  )}
+  {lined && <Lineup item={item} />}
 
   {item.lineupSentence && (
     <section>
