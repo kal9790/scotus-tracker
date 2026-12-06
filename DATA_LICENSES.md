@@ -1,0 +1,85 @@
+# Data licenses
+
+This file is for Clint, and for anyone who might later publish or charge money for the site.
+It records what each source says about reuse, with a link, and whether that source is safe for a public site that might be monetized.
+
+Nothing in here is legal advice. It is a reading of the pages linked below, checked on December 6, 2026.
+
+The short version: the site uses Supreme Court slip opinions only. Those are U.S. government works. Oyez, the Supreme Court Database, CourtListener’s API, and Justia’s website terms are not a good fit for a site that might make money, so their text and data are not in this project.
+
+## Used
+
+### Supreme Court of the United States
+
+- Opinion lists: <https://www.supremecourt.gov/opinions/slipopinion/> (terms 22, 23, 24, 25, and 26)
+- The opinion PDFs linked from those lists
+- Docket pages such as <https://www.supremecourt.gov/docket/docketfiles/html/public/24-43.html>
+
+What is stored in `src/data/cases.json`:
+
+- case name, docket number, decision date, and U.S. Reports citation, from the Court’s list
+- the author mark in the Court’s “J.” column
+- the link to the official PDF
+- when the syllabus prints one, the sentence that says who joined, concurred, or dissented
+
+What is not copied: the Court’s web design, seals, or the full text of opinions. The PDF stays on supremecourt.gov. The reader follows a link.
+
+License, as stated in law that covers these documents:
+
+- 17 U.S.C. § 105: “Copyright protection under this title is not available for any work of the United States Government, but the United States Government is not precluded from receiving and holding copyrights transferred to it by assignment, bequest, or otherwise.” <https://www.govinfo.gov/link/uscode/17/105>
+- The Court held in Banks v. Manchester, 128 U.S. 244, 253 (1888), that a judge cannot claim a copyright in “the opinion or decision, the statement of the case, or the syllabus or headnote” prepared in that capacity.
+
+Commercial use: yes. These are public-domain government works. A public site, including one that later charges money, can quote them and link to them. Say plainly that the site is not the Supreme Court.
+
+## Considered and not used
+
+### Oyez
+
+- License page: <https://www.oyez.org/license>
+- What that page shows: the Creative Commons Attribution-NonCommercial 4.0 badge. The badge image is at `https://i.creativecommons.org/l/by-nc/4.0/88x31.png`.
+- What that page says: “Requests for specific licensing terms and other usage questions may be sent to comments@oyez.org.”
+- The deed for that badge: <https://creativecommons.org/licenses/by-nc/4.0/>. NonCommercial means you may not use the material for commercial purposes.
+
+Commercial use: no, not under the badge on the license page. A monetized site would need Oyez’s own permission.
+
+This project does not copy Oyez summaries, questions, audio, or vote tables.
+
+### Supreme Court Database
+
+- Home: <https://scdb.la.psu.edu/>
+- 2026 Release 01: <https://scdb.la.psu.edu/data/2026-release-01/>
+
+What those pages say, as read on December 6, 2026: the database is a project of the Initiative on Legal Institutions and Democracy in the McCourtney Institute for Democracy, with support from Washington University in St. Louis and the National Science Foundation. Release 2026.01 was released September 7, 2026, and covers terms 1946–2025. The release page points readers to the codebook’s citation. The pages that could be read do not contain a sentence that allows commercial use.
+
+This environment could not download the site’s raw HTML (the server returned 403, and a browser hit a Cloudflare check), so a footer badge, if it is only an image, was not read here.
+
+A review dated November 25, 2026, which says it read the database’s own pages, reports that each page shows a Creative Commons badge linking to CC BY-NC 3.0 US: <https://creativecommons.org/licenses/by-nc/3.0/us/>. That NonCommercial term would block a monetized site.
+
+Commercial use: not granted on the pages that could be read. Treat it as unsafe for a monetized site unless the maintainers say otherwise.
+
+No database file is included in this project.
+
+### CourtListener and the Free Law Project
+
+- Bulk data: <https://www.courtlistener.com/help/api/bulk-data/>
+- What that page says: “Our bulk data files are free of known copyright restrictions.”
+- Membership API rules: <https://free.law/membership/allowed-api-usage/>
+- What that page says: membership-based API access “may not be used to power a revenue-positive commercial product, service, or feature,” and commercial users should contact the Free Law Project for an agreement.
+
+Commercial use: the API terms block a monetized product. The bulk-file sentence is about copyright, not a promise that a paid product may use the API. This project does not use either one. The Court’s own PDFs already have the opinions.
+
+### Justia
+
+- Terms: <https://www.justia.com/terms-of-service/>
+- What those terms say: “Any unauthorized reproduction, publication, further distribution or public exhibition of the materials provided on the Service, in whole or in part, is strictly prohibited.”
+- Section 12, “No resale of service”: “You agree not to reproduce, duplicate, copy, sell, trade, resell or exploit for any commercial purposes, any portion of the Service (including your Justia Account Identification), use of the Service, or access to the Service.”
+- Section 18: “Justia claims no copyright in any works of the US Federal Government or US State Governments, including court documents, codes, and regulations.”
+- Section 25: “JUSTIA and the Justia logo are trademarks of Justia Inc. … Without Justia’s prior permission, you agree not to display or use in any manner, the Justia Marks.”
+
+Commercial use: Justia’s own service and editorial material, no. Federal government works, Justia says it claims no copyright in them, and this project takes those works from the Court instead of from Justia.
+
+No Justia summary, page design, or logo is used, and the site does not link to Justia.
+
+## Code in this repository
+
+The program that builds the site is under the MIT license (`LICENSE`). That license covers the code. It does not change the status of the Court documents. Do not drop an Oyez export or a Supreme Court Database file into `src/data/` if the site might be public and paid.

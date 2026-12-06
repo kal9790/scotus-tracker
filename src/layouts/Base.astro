@@ -1,0 +1,50 @@
+---
+// Every page uses this shell: the navy header, the navigation, and the footer.
+import "../styles/global.css";
+const { title, current } = Astro.props;
+const fullTitle = title ? `${title} · October Term` : "October Term";
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{fullTitle}</title>
+    <meta name="description" content="Recent opinions of the Supreme Court of the United States, with vote lineups read from the official syllabus." />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  </head>
+  <body>
+    <a class="skip" href="#content">Skip to content</a>
+    <header class="site-header">
+      <div class="header-inner">
+        <div class="brand-row">
+          <a class="brand" href="/">
+            <strong>October Term</strong>
+            <span>Recent U.S. Supreme Court opinions</span>
+          </a>
+        </div>
+        <nav aria-label="Main">
+          <a href="/" aria-current={current === "decisions" ? "page" : undefined}>Decisions</a>
+          <a href="/stats" aria-current={current === "stats" ? "page" : undefined}>Stats</a>
+          <a href="/stats/agreement" aria-current={current === "agreement" ? "page" : undefined}>Agreement</a>
+          <a href="/sources" aria-current={current === "sources" ? "page" : undefined}>Sources & credits</a>
+        </nav>
+      </div>
+    </header>
+    <div class="gold-rule"></div>
+    <main id="content">
+      <div class="wrap">
+        <slot />
+      </div>
+    </main>
+    <footer class="site-footer">
+      <div class="wrap">
+        <p>
+          October Term is an independent reading aid. It is not the Supreme Court, and it is not legal advice.
+          Opinion lists and lineup sentences come from the Court’s own slip opinions.
+          <a href="/sources">Sources and credits</a>.
+        </p>
+      </div>
+    </footer>
+  </body>
+</html>

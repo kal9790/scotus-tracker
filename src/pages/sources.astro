@@ -1,0 +1,73 @@
+---
+import Base from "../layouts/Base.astro";
+import meta from "../data/meta.json";
+---
+<Base current="sources" title="Sources and credits">
+  <h1>Sources and credits</h1>
+  <p class="lede">
+    This site uses the Supreme Court’s own opinion lists and opinion PDFs.
+    It does not copy case summaries, logos, or pictures from other websites.
+    The longer notes, including what would block a paid version of the site, are in the file <code>DATA_LICENSES.md</code> in the project.
+  </p>
+
+  <h2>What is used</h2>
+  <p>
+    <a href="https://www.supremecourt.gov/opinions/slipopinion/25">Slip opinions of the Supreme Court of the United States</a>,
+    for October Terms {meta.terms.join(", ")}. The list was last read on {meta.retrieved}.
+    For each opinion the site keeps the case name, docket number, decision date, U.S. Reports citation,
+    the author mark printed on the Court’s list, and a link to the official PDF.
+    When the syllabus prints a vote lineup, that one sentence is copied onto the case page and turned into the boxes of justices.
+  </p>
+  <p>
+    Opinions of the Court, including the syllabus prepared for readers, are works of the United States government.
+    Federal law says copyright protection is not available for a work of the United States Government
+    (<a href="https://www.govinfo.gov/link/uscode/17/105">17 U.S.C. § 105</a>).
+    The Court has also held that judges cannot claim a copyright in the opinions, syllabi, or headnotes they prepare
+    (Banks v. Manchester, 128 U.S. 244, 253 (1888)).
+    Linking to a statute and a volume PDF is enough; you do not need a license from the Court to read or quote an opinion.
+    That is why a public site, including one that later charges money, can use these documents.
+    This paragraph is a plain explanation, not legal advice.
+  </p>
+  <p>
+    The Court’s website design is not copied. The type on this site is the font already on your computer.
+  </p>
+
+  <h2>What is not used</h2>
+  <ul>
+    <li>
+      <a href="https://www.oyez.org/license">Oyez</a> shows a Creative Commons BY-NC 4.0 mark and says licensing questions go to comments@oyez.org.
+      Noncommercial means a monetized site may not copy Oyez text or data. No Oyez summary or vote table is in this project.
+    </li>
+    <li>
+      The <a href="https://scdb.la.psu.edu/">Supreme Court Database</a> pages that could be read here do not grant commercial use.
+      A November 2026 description of the live site reports a CC BY-NC 3.0 US badge, which would block a monetized site.
+      No database file is included.
+    </li>
+    <li>
+      <a href="https://free.law/membership/allowed-api-usage/">CourtListener’s membership API</a> may not power a revenue-positive product.
+      It is not used. The Court’s PDFs are used instead.
+    </li>
+    <li>
+      <a href="https://www.justia.com/terms-of-service/">Justia’s terms</a> forbid exploiting the service for commercial purposes, and the Justia name and logo are trademarks.
+      Justia pages are not copied and are not linked. Justia itself says it claims no copyright in federal government works; those works are taken from the Court.
+    </li>
+  </ul>
+
+  <h2>How a number on the stats page is counted</h2>
+  <ul>
+    <li>Only argued cases with a complete syllabus lineup are counted.</li>
+    <li>Justices who joined the opinion, wrote it, concurred, or concurred only in the judgment are “with the Court’s judgment.”</li>
+    <li>Justices who wrote or joined a dissent are not.</li>
+    <li>“Joined in part” still counts on the side of the opinion they joined. The case page says so.</li>
+    <li>A justice who concurred in part and dissented in part has no single side. That case is divided, and it has no split such as 6–3.</li>
+    <li>Agreement between two justices ignores a case when either of them has no clean side.</li>
+    <li>If the syllabus does not list the votes, the case stays out of every chart.</li>
+  </ul>
+
+  <h2>Check the work</h2>
+  <p>
+    Each case page links to the official PDF and, when the syllabus had a lineup, quotes the sentence the program read.
+    If that sentence and the colored boxes disagree, believe the PDF.
+    Opinions can be corrected before the bound U.S. Reports volume is published.
+  </p>
+</Base>

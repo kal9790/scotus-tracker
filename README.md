@@ -1,1 +1,94 @@
-# scotus-tracker
+# October Term
+
+A small website of recent U.S. Supreme Court opinions: the case name, docket number, decision date, a link to the official PDF, and — when the Court’s syllabus lists it — how each justice voted.
+
+It is meant to be simple enough to read if you have only tinkered with code. The finished site is a folder of plain files, so you can put it on the internet later without running a server.
+
+The site is not the Supreme Court, and it is not legal advice.
+
+## Run it
+
+You need [Node.js](https://nodejs.org/) 18 or newer. In this folder:
+
+```bash
+npm install
+npm run dev
+```
+
+Open the address the command prints, usually `http://localhost:4321`.
+
+To make the files you would upload to a host:
+
+```bash
+npm run build
+npm run preview
+```
+
+`npm run build` writes a `dist/` folder. Netlify, Cloudflare Pages, GitHub Pages, and almost any host that serves files can publish that folder. You do not need a database.
+
+## Refresh the opinions
+
+The Court posts new slip opinions on [supremecourt.gov](https://www.supremecourt.gov/opinions/slipopinion/). This project does not update itself. When you want new cases:
+
+1. Install Poppler, which provides the `pdftotext` command.
+   - Ubuntu or Debian: `sudo apt install poppler-utils`
+   - macOS: `brew install poppler`
+2. Run:
+
+```bash
+npm run refresh
+```
+
+That script reads the Court’s opinion list for each term in `scripts/refresh-data.mjs` (the `TERMS` list near the top), downloads any PDFs it does not already have, and rewrites `src/data/cases.json`. Then run `npm run dev` again.
+
+To follow a new October Term, add its year to `TERMS` and refresh. October Term 2026 is the term that began in October 2026, even though many of its opinions will be dated 2027.
+
+PDFs are saved under `data/cache/` so the next refresh is faster. That folder is not part of the git history. The JSON file is. The JSON is what the site actually reads.
+
+If the Court’s website refuses a connection, the script keeps the opinions it already had for that term. It will not replace good data with an empty list.
+
+## What to open first
+
+If you want to learn the project, go in this order. You can ignore the rest until you care.
+
+1. `src/data/cases.json` — one opinion per object. This is the whole database. Names, dates, links, and votes are in here. There is no hidden spreadsheet.
+2. `src/pages/index.astro` — the decision list. The part between the two `---` lines is JavaScript that runs when the site is built. Below that is the HTML. `filters.js` only shows and hides cards.
+3. `src/pages/cases/[slug].astro` — one page per case. The square brackets mean “make a page for each opinion.”
+4. `src/lib/stats.mjs` — the counts on the stats pages. They are ordinary loops over the JSON.
+5. `scripts/lib/parse-lineup.mjs` — the hardest file. It reads one sentence from the syllabus. Come back to it after the pages make sense.
+6. `DATA_LICENSES.md` — which sources are safe if you publish the site or someday charge for it.
+
+`npm test` checks the syllabus reader and the counts against real syllabus sentences.
+
+## How the pieces fit
+
+```
+scripts/refresh-data.mjs   downloads the Court's lists and PDFs
+scripts/lib/parse-lineup.mjs   reads the vote sentence in a syllabus
+src/data/cases.json        the result, which the site displays
+src/pages/                 one file per page of the site
+src/lib/stats.mjs          the math for the charts
+src/layouts/Base.astro     the header and footer shared by every page
+```
+
+Astro turns the pages into plain HTML when you build. A browser does not need Node after that.
+
+## Where the votes come from
+
+Only from the syllabus in the Court’s PDF. A typical sentence looks like this:
+
+> Kavanaugh, J., delivered the opinion of the Court, in which Roberts, C. J., and Thomas, Alito, Gorsuch, and Barrett, JJ., joined.
+
+The program turns that sentence into a lineup. It does not invent votes.
+
+- If the syllabus does not list each justice, the case is marked “Votes not listed.” That is common for a short per curiam. It is not treated as 9–0.
+- If the sentence is too tangled to read safely, the case is marked “Lineup not confirmed,” and the sentence is still shown so you can read it yourself.
+- Stats use only argued cases with a complete lineup.
+
+A justice who concurs only in the judgment is counted with the Court’s result. A justice who both concurs and dissents is not forced into a 6–3. The stats page says this in plain language too.
+
+## Publishing later
+
+`DATA_LICENSES.md` is the list to read before you put the site on the public internet or charge for it. The short version: stay with the Court’s own PDFs. Do not paste in Oyez summaries or Supreme Court Database spreadsheets. Those sources do not allow commercial use.
+
+The code in this folder is MIT-licensed (`LICENSE`). That license does not cover the Court’s opinions. The opinions are U.S. government works, which is a different and more generous rule, explained in `DATA_LICENSES.md`.

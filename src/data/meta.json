@@ -1,0 +1,19 @@
+{
+  "retrieved": "2026-12-06",
+  "terms": [
+    2022,
+    2023,
+    2024,
+    2025,
+    2026
+  ],
+  "source": "https://www.supremecourt.gov/opinions/slipopinion/",
+  "counts": {
+    "opinions": 261,
+    "complete": 212,
+    "completeMerits": 206,
+    "unsigned": 39,
+    "unconfirmed": 10,
+    "unread": 0
+  }
+}

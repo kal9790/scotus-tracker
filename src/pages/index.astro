@@ -1,0 +1,103 @@
+---
+// The home page lists every opinion in src/data/cases.json.
+// The HTML is built once. filters.js only hides cards; it does not fetch anything.
+import Base from "../layouts/Base.astro";
+import cases from "../data/cases.json";
+import meta from "../data/meta.json";
+import { authorBlurb, formatDate, formatSplit, kindLabel, termLabel, voteSummary } from "../lib/format.mjs";
+import { JUSTICES } from "../lib/justices.mjs";
+import { termsIn } from "../lib/stats.mjs";
+
+const terms = termsIn(cases);
+const splits = [...new Set(cases.map((item) => item.split).filter(Boolean))].sort();
+const latest = terms[0];
+const latestCases = cases.filter((item) => item.term === latest);
+---
+<Base current="decisions" title="Decisions">
+  <h1>Decisions</h1>
+  <p class="lede">
+    A plain list of opinions from the Supreme Court’s slip-opinion pages for October Terms 2022 through {latest}.
+    When the official syllabus says how each justice voted, that lineup is shown on the case page.
+    When it does not, the case is marked. Nothing here is guessed.
+  </p>
+  <p class="fine">
+    An October Term starts the first Monday of October and runs into the next summer.
+    {termLabel(latest)} has {latestCases.length} {latestCases.length === 1 ? "entry" : "entries"} on the Court’s list
+    as of {formatDate(meta.retrieved)}. The list was read from supremecourt.gov on that date.
+  </p>
+
+  <form id="filters" class="filters">
+    <label>
+      Case name or docket
+      <input name="query" type="search" placeholder="Search, for example Roberts or 24-43" />
+    </label>
+    <label>
+      Term
+      <select name="term">
+        <option value="">All terms</option>
+        {terms.map((term) => <option value={term}>{termLabel(term)}</option>)}
+      </select>
+    </label>
+    <label>
+      Justice
+      <select name="justice">
+        <option value="">Any justice</option>
+        {JUSTICES.map((justice) => <option value={justice.lastName}>{justice.lastName}</option>)}
+      </select>
+    </label>
+    <label>
+      Vote split
+      <select name="split">
+        <option value="">Any split</option>
+        {splits.map((split) => <option value={split}>{formatSplit(split)}</option>)}
+        <option value="none">No single split</option>
+        <option value="unlisted">Votes not listed</option>
+      </select>
+    </label>
+    <label>
+      Kind
+      <select name="kind">
+        <option value="">Everything on the list</option>
+        <option value="merits">Argued cases</option>
+        <option value="application">Applications</option>
+        <option value="original">Original cases</option>
+        <option value="decree">Decrees</option>
+      </select>
+    </label>
+  </form>
+  <p id="count" class="count-line">Showing all {cases.length} opinions.</p>
+  <p class="fine">Choosing a justice hides opinions whose syllabus lineup was not read, because those votes are not in the file.</p>
+
+  <ul class="case-list">
+    {cases.map((item) => (
+      <li
+        class="case-card"
+        data-name={item.name.toLowerCase()}
+        data-docket={item.docket.toLowerCase()}
+        data-term={item.term}
+        data-split={item.split ?? ""}
+        data-status={item.voteStatus}
+        data-kind={item.kind}
+        data-justices={(item.justices ?? []).map((justice) => justice.lastName).join(" ")}
+      >
+        <div class="card-top">
+          <span>{formatDate(item.decided)}</span>
+          <span>{termLabel(item.term)}</span>
+          <span class:list={["pill", item.split ? "split" : "warn"]}>{voteSummary(item)}</span>
+          <span class="pill quiet">{kindLabel(item.kind)}</span>
+        </div>
+        <a class="case-name" href={`/cases/${item.id}`}>{item.name}</a>
+        <div class="meta-row">
+          <span>No. {item.docket}</span>
+          {item.citation && <span>{item.citation}</span>}
+          <span>{authorBlurb(item)}</span>
+        </div>
+      </li>
+    ))}
+  </ul>
+</Base>
+
+<script>
+  import { setupFilters } from "../scripts/filters.js";
+  setupFilters();
+</script>
