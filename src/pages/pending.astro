@@ -1,0 +1,97 @@
+---
+import Base from "../layouts/Base.astro";
+import pending from "../data/pending.json";
+import { docketUrl, formatDate, termLabel } from "../lib/format.mjs";
+
+function daysLabel(days) {
+  if (days === 0) return "Argued today";
+  if (days === 1) return "1 day pending";
+  return `${days} days pending`;
+}
+
+const count = pending.pending.length;
+---
+<Base current="pending" title="Pending cases">
+  <h1>Pending cases</h1>
+  <p class="lede">
+    {count === 0
+      ? `No argued cases are waiting for a decision in ${termLabel(pending.term)}.`
+      : `${count} ${count === 1 ? "case has" : "cases have"} been argued in ${termLabel(pending.term)} and ${count === 1 ? "has" : "have"} no opinion on the Court’s slip-opinion list yet.`}
+  </p>
+  <p class="fine">
+    Last updated {formatDate(pending.retrieved)}. Days pending are counted from the argument date through that day.
+    The dates and names come from the Court’s argument calendars.
+    When an opinion is posted, the case leaves this list and its page is on the decision list.
+  </p>
+
+  {count === 0 ? (
+    <p>Nothing argued in this term is still waiting.</p>
+  ) : (
+    <ol class="case-list pending-list">
+      {pending.pending.map((item) => {
+        const docket = docketUrl(item.docket);
+        return (
+          <li class="case-card">
+            <h2>{item.name}</h2>
+            <p class="meta-row">
+              {docket ? <a href={docket}>No. {item.docket}</a> : <span>No. {item.docket}</span>}
+              <span>Argued {formatDate(item.argued)}</span>
+              <span class="pill">{daysLabel(item.daysPending)}</span>
+              <span>{item.sitting}</span>
+            </p>
+            {item.note && <p class="fine">{item.note}</p>}
+          </li>
+        );
+      })}
+    </ol>
+  )}
+
+  {pending.decided.length > 0 && (
+    <>
+      <h2>Decided since argument</h2>
+      <p class="fine">These were on an argument calendar and now have an opinion. They are not pending.</p>
+      <ul class="case-list">
+        {pending.decided.map((item) => (
+          <li class="case-card">
+            <a class="case-name" href={`/cases/${item.caseId}`}>{item.name}</a>
+            <p class="meta-row">
+              <span>No. {item.docket}</span>
+              <span>Argued {formatDate(item.argued)}</span>
+              <span>Decided {formatDate(item.decided)}</span>
+            </p>
+          </li>
+        ))}
+      </ul>
+    </>
+  )}
+
+  {pending.upcoming.length > 0 && (
+    <>
+      <h2>On the calendar, not yet argued</h2>
+      <p class="fine">
+        These sittings are on the Court’s calendar after {formatDate(pending.retrieved)}. They are not pending, because argument has not happened.
+      </p>
+      <ul class="case-list">
+        {pending.upcoming.map((item) => (
+          <li class="case-card">
+            <h2>{item.name}</h2>
+            <p class="meta-row">
+              <span>No. {item.docket}</span>
+              <span>Set for {formatDate(item.argued)}</span>
+              <span>{item.sitting}</span>
+            </p>
+          </li>
+        ))}
+      </ul>
+    </>
+  )}
+
+  <h2>How this list is made</h2>
+  <p>
+    The refresh reads the argument-calendar PDFs linked from the Court’s
+    <a href={pending.source}>calendars and lists</a> page for {termLabel(pending.term)}.
+    A case is pending when its argument date is on or before the update date and its docket is not yet on the slip-opinion list for that term.
+    Argument days later than the update date stay in the section above. A case that is decided drops off this list; the decision list links to its page.
+    Days pending are calendar days from the argument date through the update date. Consolidated cases argued in one hour are each listed, with a note.
+  </p>
+</Base>

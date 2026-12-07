@@ -3,6 +3,7 @@
 // What it downloads:
 //   1. The opinion index for each October Term (a page on supremecourt.gov).
 //   2. Each opinion PDF linked from that page.
+//   3. The current term's argument-calendar PDFs, for cases argued and not yet decided.
 //
 // What it saves:
 //   Case name, docket, date, citation, and the PDF link, copied from the
@@ -26,6 +27,7 @@ import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
 import { listAuthorLastName } from "../src/lib/justices.mjs";
 import { extractHolding, parseLineup } from "./lib/parse-lineup.mjs";
+import { refreshPending } from "./lib/pending.mjs";
 
 const execFileAsync = promisify(execFile);
 
@@ -306,6 +308,15 @@ async function main() {
 
   console.log("Wrote src/data/cases.json");
   console.log(JSON.stringify(counts, null, 2));
+
+  try {
+    const pending = await refreshPending({ cases, asOf: meta.retrieved, root });
+    console.log(
+      `Pending cases for October Term ${pending.term}: ${pending.pending.length} argued, ${pending.upcoming.length} not yet argued, ${pending.decided.length} already decided.`,
+    );
+  } catch (error) {
+    console.error(`Argument calendars were not updated (${error.message}). The previous pending file was left in place.`);
+  }
 }
 
 main().catch((error) => {

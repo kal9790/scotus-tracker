@@ -106,6 +106,35 @@ test("concurrences in the judgment count with the majority", () => {
   assert.equal(amesAgreement.cells.Thomas.Gorsuch.same, 1);
 });
 
+test("agreement skips a justice who took no part", () => {
+  const truck = asCase(
+    "Truck Insurance Exchange v. Kaiser Gypsum Co.",
+    2023,
+    "Sotomayor, J., delivered the opinion of the Court, in which all other Members joined, except Alito, J., who took no part in the consideration or decision of the case.",
+    "Sotomayor",
+  );
+  assert.equal(truck.split, "8-0");
+  const matrix = agreement([truck]);
+  assert.equal(matrix.cells.Alito.Roberts.shared, 0);
+  assert.equal(matrix.cells.Alito.Roberts.same, 0);
+  assert.equal(matrix.cells.Roberts.Alito.shared, 0);
+  assert.equal(matrix.cells.Sotomayor.Jackson.shared, 1);
+  assert.equal(matrix.cells.Sotomayor.Jackson.same, 1);
+
+  const withGlacier = agreement([truck, glacier]);
+  // Thomas joined the Truck majority and concurred only in the Glacier judgment.
+  // Both are the same side as Barrett, who was with the Court in each case.
+  assert.equal(withGlacier.cells.Thomas.Barrett.same, 2);
+  assert.equal(withGlacier.cells.Thomas.Barrett.shared, 2);
+  // Alito took no part in Truck, so that case is not in his pairs.
+  assert.equal(withGlacier.cells.Alito.Roberts.shared, 1);
+  assert.equal(withGlacier.cells.Alito.Roberts.same, 1);
+  assert.equal(withGlacier.cells.Alito.Barrett.shared, 1);
+  assert.equal(withGlacier.cells.Alito.Barrett.same, 1);
+  assert.equal(withGlacier.cells.Sotomayor.Jackson.shared, 2);
+  assert.equal(withGlacier.cells.Sotomayor.Jackson.same, 1);
+});
+
 test("agreement counts only shared sides of the judgment", () => {
   const matrix = agreement([creative, glacier]);
   const robertsJackson = matrix.cells.Roberts.Jackson;
