@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { repairLigatureToken } from "./ligatures.mjs";
+import { repairLigatureToken, restoreFiledInContext } from "./ligatures.mjs";
 import { extractHolding, parseLineup } from "./parse-lineup.mjs";
 
 // These strings are the syllabus lineup passages from the official PDFs,
@@ -335,6 +335,37 @@ test("dropped ligature letters are restored only when one dictionary word fits",
   assert.equal(repairLigatureToken("Sherman").text, "Sherman");
   assert.equal(repairLigatureToken("Strang").text, "Strang");
   assert.equal(repairLigatureToken("Conner").text, "Conner");
+});
+
+test("fled becomes filed only in a filing context", () => {
+  assert.equal(
+    restoreFiledInContext("Sotomayor, J., fled a dissenting opinion."),
+    "Sotomayor, J., filed a dissenting opinion.",
+  );
+  assert.equal(
+    restoreFiledInContext("Thomas and Gorsuch, JJ., fled a concurring opinion."),
+    "Thomas and Gorsuch, JJ., filed a concurring opinion.",
+  );
+  assert.equal(
+    restoreFiledInContext("Roberts, C. J., fled an opinion of the Court."),
+    "Roberts, C. J., filed an opinion of the Court.",
+  );
+  assert.equal(
+    restoreFiledInContext("The candidates fled a petition and later fled suit."),
+    "The candidates filed a petition and later filed suit.",
+  );
+  assert.equal(
+    restoreFiledInContext("Prosecutors fled charges the next day."),
+    "Prosecutors filed charges the next day.",
+  );
+  assert.equal(
+    restoreFiledInContext("The family fled the country before dawn."),
+    "The family fled the country before dawn.",
+  );
+  assert.equal(
+    restoreFiledInContext("He fled when the officers arrived."),
+    "He fled when the officers arrived.",
+  );
 });
 
 test("a syllabus author who disagrees with the opinion list is not confirmed", () => {

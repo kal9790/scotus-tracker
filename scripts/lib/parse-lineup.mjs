@@ -11,7 +11,7 @@
 // the case is marked so the site can say so.
 
 import { JUSTICES, justiceByLastName } from "../../src/lib/justices.mjs";
-import { repairLigatures } from "./ligatures.mjs";
+import { repairLigatures, restoreFiledInContext } from "./ligatures.mjs";
 
 const LAST_NAMES = JUSTICES.map((justice) => justice.lastName).join("|");
 const NAME_RE = new RegExp(`\\b(${LAST_NAMES})\\b`, "g");
@@ -78,7 +78,7 @@ function stripRunningHeads(text) {
   );
   result = stripCaptions(result);
   result = result.replace(/\s+/g, " ").trim();
-  return repairLigatures(result);
+  return restoreFiledInContext(repairLigatures(result));
 }
 
 // Running captions look like "586 COX COMMUNICATIONS, INC. v. SONY MUSIC
@@ -264,9 +264,10 @@ function leadsIn(sentence) {
   return namesIn(fragment);
 }
 
-// pdftotext sometimes drops the "fi" ligature, so "filed" arrives as "fled".
+// The vote sentence is already passed through restoreFiledInContext. This
+// only repeats that context rule, so a genuine "fled" inside the chunk stays.
 function restoreFiled(chunk) {
-  return chunk.replace(/\bfled\b/g, "filed");
+  return restoreFiledInContext(chunk);
 }
 
 function extractLineupChunk(flat) {

@@ -8,7 +8,10 @@
 // changed only when it is not already an English word and exactly one
 // insertion of i or l after an f is a dictionary word. Short capitalized
 // names ("Fred", "Ames", "Sherman") are left alone. "fled" is a real word,
-// so it is left alone. Every replacement and every ambiguous token is recorded.
+// so the dictionary step leaves it alone. A separate context rule turns
+// that token into "filed" only when the surrounding words are a justice's
+// designation or a document being filed. Every replacement and every
+// ambiguous token is recorded.
 
 import { createRequire } from "node:module";
 
@@ -93,4 +96,20 @@ export function repairLigatures(text) {
     }
     return token;
   });
+}
+
+// "filed" loses its i and lands as the real word "fled". Change it only
+// when a justice's designation comes just before it, or a filing (an
+// opinion, a brief, a petition, suit, charges, and the same sort of paper)
+// comes just after it. "fled the country" stays "fled".
+const FILED_AFTER = String.raw`\s+(?:(?:a|an|the|their|his|her|its|this)\s+)?(?:(?:amended|emergency|similar|concurring|dissenting|original)\s+)?(?:opinions?|concurring|dissenting|statements?|briefs?|petitions?|motions?|complaints?|applications?|suits?|lawsuits?|charges?)\b|\s+for\s+bankruptcy\b`;
+
+export function restoreFiledInContext(text) {
+  const pattern = new RegExp(
+    `(?:C\\.\\s*J\\.|JJ\\.|J\\.),\\s*fled\\b|\\bfled(?=${FILED_AFTER})`,
+    "gi",
+  );
+  return String(text).replace(pattern, (match) => match.replace(/fled/i, (word) => (
+    word[0] === "F" ? "Filed" : "filed"
+  )));
 }
