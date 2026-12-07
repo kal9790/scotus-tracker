@@ -34,7 +34,9 @@ export function normalizeOpinionText(text) {
   let cleaned = String(text).replace(/\u00ad/g, "");
   cleaned = cleaned.replace(/ﬁ/g, "fi").replace(/ﬂ/g, "fl");
   // Slip PDFs often break a word with a hyphen at the end of a line.
-  cleaned = cleaned.replace(/([A-Za-z])-\n\s*([A-Za-z])/g, "$1$2");
+  // Do this before the general join, or "applica-\nPer Curiam\ntion" becomes "applicPer".
+  cleaned = cleaned.replace(/([A-Za-z]{2,})-\s*(?:\r?\n\s*)?Per Curiam\s*(?:\r?\n\s*)?([a-z]{2,})/g, "$1$2");
+  cleaned = cleaned.replace(/([A-Za-z])-\r?\n\s*([A-Za-z])/g, "$1$2");
   cleaned = cleaned.replace(/Page\s+Proof\s+Pending\s+Publication/gi, " ");
   cleaned = cleaned.replace(/\s+/g, " ").trim();
   // Running heads sit in the middle of the lineup once line breaks are gone:
@@ -45,22 +47,28 @@ export function normalizeOpinionText(text) {
 // Slip opinions repeat a header and footer on every page. After the line
 // breaks are flattened, that text lands inside the quoted syllabus.
 // Only the running head is removed. "the opinion of the Court" stays.
+const CITE_AS = String.raw`Cite as:\s*\d+\s+U\.\s*S\.\s+(?:_+\s*)?\d*\s*\(\d{4}\)(?:\s+\d+)?`;
+
+// A running head sometimes lands in the middle of a word, with no space:
+// "congresCite as: 609 U. S. 422 (2026) 425 sional".
+function removeHead(text, pattern, flags = "g") {
+  const glued = new RegExp(`([a-z]{2,})(?:${pattern})\\s*([a-z]{2,})`, flags);
+  let result = text.replace(glued, "$1$2");
+  const spaced = new RegExp(`(?:^|\\s)\\d{0,3}\\s*(?:${pattern})`, flags);
+  result = result.replace(spaced, " ");
+  return result;
+}
+
 function stripRunningHeads(text) {
   let result = text;
   result = result.replace(/_{2,}/g, " ");
-  result = result.replace(
-    /(?:\s|^)\d{1,3}\s+Cite as:\s*\d+\s+U\.\s*S\.\s+(?:_+\s*)?\d*\s*\(\d{4}\)(?:\s+\d+)?/gi,
-    " ",
-  );
-  result = result.replace(
-    /\bCite as:\s*\d+\s+U\.\s*S\.\s+(?:_+\s*)?\d*\s*\(\d{4}\)(?:\s+\d+)?/gi,
-    " ",
-  );
-  result = result.replace(/\bOpinion of the Court\b/g, " ");
-  result = result.replace(/\bOCTOBER TERM,?\s*\d{4}\b/g, " ");
-  result = result.replace(/\bSyllabus\b/g, " ");
+  result = removeHead(result, CITE_AS, "gi");
+  result = removeHead(result, String.raw`Opinion of the Court`);
+  result = removeHead(result, String.raw`OCTOBER TERM,?\s*\d{4}`);
+  result = removeHead(result, String.raw`Syllabus`);
   result = result.replace(/\bSUPREME COURT OF THE UNITED STATES\b/g, " ");
   result = result.replace(/\bNOTICE:\s*/g, " ");
+  result = result.replace(/\s+Per Curiam\b/g, " ");
   result = result.replace(/\bON (?:APPLICATION|WRIT|PETITION|APPEAL)\b(?:\s+[A-Z][A-Z]+)*/g, " ");
   result = result.replace(/\bNo\.\s+\d+[A-Za-z]*\d*\b/g, " ");
   result = result.replace(
@@ -594,4 +602,63 @@ export function parseLineup(rawText, options = {}) {
     recusalCount,
     justices,
   };
+}
+
+const HOLDING_ABBREV = new Set([
+  "pp", "id", "no", "jr", "mr", "ms", "mrs", "dr", "vs", "v",
+  "art", "cl", "cf", "co", "inc", "corp", "dept", "ltd", "cir",
+  "supp", "ct", "ed", "al", "viz", "stat", "app", "sess", "cong",
+  "rev", "op", "gen", "fig", "vol", "nos", "ch", "pt", "par", "seq",
+]);
+
+// The first period that ends the opening holding sentence. "U. S." and
+// "Pp." are not that period. A period after a real word, followed by a
+// new sentence, is.
+function coreHoldingEnd(text) {
+  for (let index = 0; index < text.length; index += 1) {
+    if (text[index] !== ".") continue;
+    let cursor = index - 1;
+    while (cursor >= 0 && /[A-Za-z]/.test(text[cursor])) cursor -= 1;
+    const word = text.slice(cursor + 1, index);
+    if (word.length === 1) continue;
+    if (HOLDING_ABBREV.has(word.toLowerCase())) continue;
+    const after = text.slice(index + 1);
+    if (after.trim() === "") return index + 1;
+    if (!word) {
+      const look = text.slice(Math.max(0, index - 28), index);
+      if (/Pp?\.\s*[\d–-]+$/i.test(look) || /\d[–-]\d+$/.test(look)) continue;
+      // "1. The Court ..." is a numbered point in the syllabus, not a sentence end.
+      if (/(?:^|\s)\d{1,2}$/.test(look) && /^\s+[A-Z“"]/.test(after)) continue;
+    }
+    if (/^\s+(?:[A-Z“"‘(]|\([a-z0-9]+\))/.test(after)) return index + 1;
+  }
+  return text.length;
+}
+
+/**
+ * The syllabus "Held:" passage, copied out. Null when the syllabus has
+ * no Held section. Nothing is paraphrased.
+ * @returns {{ holding: string, holdingLead: string } | null}
+ */
+export function extractHolding(rawText) {
+  const flat = normalizeOpinionText(rawText);
+  const marker = /(?:^|\s)Held:\s*/.exec(flat);
+  if (!marker) return null;
+  const rest = flat.slice(marker.index + marker[0].length).trim();
+  if (!rest) return null;
+  const stops = [
+    rest.search(/[A-Z][A-Za-z]+,\s+(?:J\.|C\.\s*J\.),\s+(?:delivered|announced|filed)\b/),
+    rest.search(/\bJUSTICE\s+[A-Z]{3,}\s+(?:delivered|announced)\b/),
+    rest.search(/\bJustice\s+[A-Z][a-z]+\s+(?:delivered|announced)\b/),
+    rest.search(/\bthe syllabus constitutes no part of the opinion\b/i),
+    rest.search(/\bPer Curiam\.\s/),
+    rest.search(/\b(?:re)?argued the cause\b/i),
+  ].filter((index) => index > 40);
+  const cut = stops.length ? Math.min(...stops) : Math.min(rest.length, 20000);
+  const holding = rest.slice(0, cut).replace(/\s+/g, " ").trim();
+  if (holding.length < 20) return null;
+  const leadEnd = coreHoldingEnd(holding);
+  const holdingLead = holding.slice(0, leadEnd).trim();
+  if (!holdingLead) return null;
+  return { holding, holdingLead };
 }

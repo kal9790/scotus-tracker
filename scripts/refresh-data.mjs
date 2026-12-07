@@ -25,7 +25,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
 import { listAuthorLastName } from "../src/lib/justices.mjs";
-import { parseLineup } from "./lib/parse-lineup.mjs";
+import { extractHolding, parseLineup } from "./lib/parse-lineup.mjs";
 
 const execFileAsync = promisify(execFile);
 
@@ -230,6 +230,7 @@ async function main() {
       const text = await pdfText(cacheFile);
       const slipAuthorLastName = listAuthorLastName(row.listAuthorCode);
       parsed = parseLineup(text, { slipAuthorLastName });
+      parsed.holding = extractHolding(text);
     } catch (error) {
       readError = error.message;
     }
@@ -254,6 +255,8 @@ async function main() {
         ? "The opinion PDF could not be read on this run, so no votes were filled in."
         : parsed.note,
       lineupSentence: parsed?.lineupSentence ?? null,
+      holding: parsed?.holding?.holding ?? null,
+      holdingLead: parsed?.holding?.holdingLead ?? null,
       split: parsed?.split ?? null,
       unanimous: parsed?.unanimous ?? null,
       recusalCount: parsed?.recusalCount ?? 0,

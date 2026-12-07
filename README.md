@@ -87,7 +87,9 @@ The program turns that sentence into a lineup. It does not invent votes.
 
 A justice who concurs, or who concurs only in the judgment, is counted with the Court’s result and shown in the majority. The portrait is marked so you can tell that vote from a justice who simply joined the opinion. A justice who dissents only in part stays with the dissent, also marked. A justice who both concurs and dissents is not forced into a 6–3. The stats page says this in plain language too.
 
-Running headers from the PDF, such as “Cite as,” “Syllabus,” “Opinion of the Court,” and “OCTOBER TERM,” are left out of the quoted sentence.
+Running headers from the PDF, such as “Cite as,” “Syllabus,” “Opinion of the Court,” and “OCTOBER TERM,” are left out of the quoted sentence. A word broken with a hyphen at the end of a line is joined back together.
+
+The case page also quotes the syllabus “Held:” section when the PDF has one. That text is copied, not rewritten. The first sentence is shown first, and the rest of the Held section opens under “Show full holding.” A per curiam or order with no Held section says that no syllabus holding is available. The program does not invent one.
 
 ## Publishing later
 

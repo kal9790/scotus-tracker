@@ -52,6 +52,25 @@ const lined = item.voteStatus === "complete" && item.justices;
 
   {lined && <Lineup item={item} />}
 
+  {item.holding ? (
+    <section class="holding">
+      <h2>Holding</h2>
+      <blockquote class="syllabus">{item.holdingLead}</blockquote>
+      {item.holding !== item.holdingLead && item.holding.length > item.holdingLead.length + 40 && (
+        <details>
+          <summary>Show full holding</summary>
+          <blockquote class="syllabus">{item.holding}</blockquote>
+        </details>
+      )}
+      <p class="fine">
+        Quoted from the “Held:” section of the official syllabus. The syllabus is prepared for readers and is not part of the opinion.
+        Slip opinions can be corrected before they are printed in the U.S. Reports.
+      </p>
+    </section>
+  ) : item.voteStatus !== "unread" && (
+    <p class="fine">No syllabus holding available.</p>
+  )}
+
   {item.lineupSentence && (
     <section>
       <h2>From the official syllabus</h2>

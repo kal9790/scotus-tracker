@@ -288,6 +288,17 @@ blockquote.syllabus {
   font-size: 1.05rem;
 }
 
+.holding { margin: 0.4rem 0 1.1rem; }
+.holding h2 { margin-top: 0.6rem; }
+.holding details { margin: 0.35rem 0 0.2rem; }
+.holding summary {
+  cursor: pointer;
+  color: var(--navy);
+  font-size: 0.95rem;
+}
+.holding summary:hover { color: var(--brick); }
+.holding summary:focus { outline: 2px solid var(--navy-2); outline-offset: 2px; }
+
 .links { display: flex; flex-wrap: wrap; gap: 0.6rem 1rem; margin-top: 1rem; }
 .links a {
   background: var(--navy);

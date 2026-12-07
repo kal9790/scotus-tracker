@@ -21,6 +21,7 @@ What is stored in `src/data/cases.json`:
 - the author mark in the Court’s “J.” column
 - the link to the official PDF
 - when the syllabus prints one, the sentence that says who joined, concurred, or dissented
+- when the syllabus prints a “Held:” section, that passage, copied as printed after running heads and line-break hyphens are removed
 
 What is not copied: the Court’s web design, seals, or the full text of opinions. The PDF stays on supremecourt.gov. The reader follows a link.
 
