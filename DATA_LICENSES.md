@@ -5,7 +5,7 @@ It records what each source says about reuse, with a link, and whether that sour
 
 Nothing in here is legal advice. It is a reading of the pages linked below, checked on December 6, 2026.
 
-The short version: the site uses Supreme Court slip opinions and official justice portraits. Those are U.S. government works. Oyez, the Supreme Court Database, CourtListener’s API, and Justia’s website terms are not a good fit for a site that might make money, so their text and data are not in this project. The portraits were checked on Wikimedia Commons file pages; the photographs themselves are the Court’s, not Oyez’s.
+The short version: the site uses Supreme Court slip opinions and official justice portraits. Those are U.S. government works. The ideological lean scores are an original model fit to those opinions. Oyez, the Supreme Court Database, Martin-Quinn scores, CourtListener’s API, and Justia’s website terms are not a good fit for a site that might make money, so their text and data are not in this project. The portraits were checked on Wikimedia Commons file pages; the photographs themselves are the Court’s, not Oyez’s.
 
 ## Used
 
@@ -40,6 +40,16 @@ License, as stated in law that covers these documents:
 - The Court held in Banks v. Manchester, 128 U.S. 244, 253 (1888), that a judge cannot claim a copyright in “the opinion or decision, the statement of the case, or the syllabus or headnote” prepared in that capacity.
 
 Commercial use: yes. These are public-domain government works. A public site, including one that later charges money, can quote them and link to them. Say plainly that the site is not the Supreme Court.
+
+### Split-Vote Lean Score
+
+`src/data/lean.json` is the output of an original model, the Split-Vote Lean Score, fit offline to the vote records in `src/data/cases.json`. Those votes come from the Court’s opinions. `npm run build` does not run the model. It only reads the JSON.
+
+What the page shows: each justice’s score, the 95% credible interval, the issue-area scores, the case count, the terms, and the date the file was generated. A companion share of votes on the conservative side, and a second copy of pairwise agreement, stay in the file and are not drawn.
+
+The file does not contain Supreme Court Database rows, Martin-Quinn scores, or Oyez data. The methods note cites Martin & Quinn (2002) and the Supreme Court Database (Spaeth et al., Version 2026 Release 01) as validation comparisons. Those are citations. Their numbers are not copied into this repository.
+
+Commercial use: the scores are this project’s own summary of public-domain opinions. They are not a republication of the Supreme Court Database or of the Martin-Quinn scores.
 
 ### Official justice portraits
 
@@ -87,7 +97,13 @@ A review dated November 25, 2026, which says it read the database’s own pages,
 
 Commercial use: not granted on the pages that could be read. Treat it as unsafe for a monetized site unless the maintainers say otherwise.
 
-No database file is included in this project.
+No database file is included in this project. The lean page names the database only as a validation comparison.
+
+### Martin-Quinn scores
+
+Andrew D. Martin and Kevin M. Quinn, “Dynamic Ideal Point Estimation via Markov Chain Monte Carlo for the U.S. Supreme Court, 1953–1999,” Political Analysis 10:134–153 (2002).
+
+The lean page cites that paper because the offline checks compared the Split-Vote Lean Score with the Martin-Quinn scores. The Martin-Quinn scores themselves are not in this repository, and the site does not download them.
 
 ### CourtListener and the Free Law Project
 

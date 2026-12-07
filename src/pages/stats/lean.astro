@@ -1,0 +1,160 @@
+---
+// The scores are read from src/data/lean.json. The build does not fit a model.
+import Base from "../../layouts/Base.astro";
+import LeanChart from "../../components/LeanChart.astro";
+import lean from "../../data/lean.json";
+import { formatDate, termLabel } from "../../lib/format.mjs";
+import { ISSUE_LABELS, issueLabel } from "../../lib/lean.mjs";
+
+const ordered = [...lean.justices].sort((a, b) => a.score - b.score || a.lastName.localeCompare(b.lastName));
+
+function domainOf(intervals) {
+  let low = 0;
+  let high = 0;
+  for (const ci of intervals) {
+    low = Math.min(low, ci[0]);
+    high = Math.max(high, ci[1]);
+  }
+  const pad = (high - low || 1) * 0.08;
+  return { low: low - pad, high: high + pad };
+}
+
+const mainDomain = domainOf(ordered.map((justice) => justice.ci));
+const seenKeys = new Set(ordered.flatMap((justice) => Object.keys(justice.issues ?? {})));
+const issueKeys = [
+  ...Object.keys(ISSUE_LABELS).filter((key) => seenKeys.has(key)),
+  ...[...seenKeys].filter((key) => !Object.hasOwn(ISSUE_LABELS, key)),
+];
+const issueDomain = domainOf(
+  ordered.flatMap((justice) => Object.values(justice.issues ?? {}).map((issue) => issue.ci)),
+);
+const issues = issueKeys.map((key) => {
+  const rows = ordered
+    .filter((justice) => justice.issues?.[key])
+    .map((justice) => ({
+      lastName: justice.lastName,
+      score: justice.issues[key].score,
+      ci: justice.issues[key].ci,
+      lowN: Boolean(justice.issues[key].lowN),
+    }));
+  return { key, label: issueLabel(key), rows, allLow: rows.length > 0 && rows.every((row) => row.lowN) };
+});
+function generatedLabel(iso) {
+  const date = formatDate(String(iso).slice(0, 10));
+  const clock = String(iso).match(/T(\d{2}):(\d{2})/);
+  if (!clock) return date;
+  let hour = Number(clock[1]);
+  const suffix = hour >= 12 ? "p.m." : "a.m.";
+  hour = hour % 12 || 12;
+  const offset = String(iso).match(/([+-]\d{2}:\d{2})$/)?.[1];
+  const zone = offset === "-05:00" || offset === "-04:00" ? " ET" : "";
+  return `${date}, ${hour}:${clock[2]} ${suffix}${zone}`;
+}
+const generated = generatedLabel(lean.generatedAt);
+const terms = lean.terms.map((term) => termLabel(term)).join(", ");
+---
+<Base current="lean" title="Ideological lean">
+  <h1>{lean.label}</h1>
+  <p class="lede">
+    Split-Vote Lean Score. Estimated from {lean.nCases} divided cases in {terms}.
+    Generated {generated}.
+  </p>
+  <p class="fine">
+    This page is separate from the case lineups and from the agreement matrix.
+    Those stay in seniority order and do not use these scores.
+    On this page the justices are ordered by the score, so the dots step across the line.
+    Zero is the Court’s average. One unit is the typical spread between justices.
+    The bar around each dot is a 95% credible interval. Higher means more conservative on case outcomes.
+    That direction is a label for the scale, not a party score.
+  </p>
+
+  <LeanChart rows={ordered} domain={mainDomain} />
+
+  <h2>By issue area</h2>
+  <p>
+    The same model, fit again on one area’s cases at a time. An area is greyed out when a justice has fewer than 5 votes in it.
+    The interval is then too thin to read on its own, and the estimate stays close to that justice’s overall score.
+    Justices stay in the same order as the chart above.
+  </p>
+  {issues.map((issue) => (
+    <section class="lean-issue">
+      <h3>{issue.label}</h3>
+      {issue.allLow && (
+        <p class="fine">Fewer than 5 votes for every justice, so this area is shown only in grey.</p>
+      )}
+      <LeanChart rows={issue.rows} domain={issueDomain} />
+    </section>
+  ))}
+
+  <h2>How the lean scores are made</h2>
+  <p class="fine">
+    The file also stores a companion share of votes on the conservative side, and pairwise agreement rates.
+    Those fields are not drawn on this page. Agreement already has its own page.
+    The note below is the description that came with the scores.
+  </p>
+  <p>
+    Each score is a justice’s ideological lean on case outcomes, as shown by who sides with whom when the Court is divided.
+    It is not a measure of party loyalty or partisanship, and it says nothing about motives.
+  </p>
+  <p>
+    The data are only this site’s own vote records, read from the Supreme Court’s published opinions, which are public-domain U.S. government works.
+    The model uses signed decisions from October Term 2022 through October Term 2025 with a full recorded lineup.
+    Left out: unanimous decisions, because there is no disagreement and so no information; unsigned orders with no recorded votes, because silence is not a vote; and votes where a justice joined only part of an opinion, which are marked missing rather than guessed.
+    Concurring in the judgment counts as voting with the majority.
+  </p>
+  <p>
+    The method is a Bayesian ideal-point model, written from scratch for this site. Every justice gets one position on a left-right line. Every divided case gets a dividing point.
+    The model finds the positions that best explain the 5–4, 6–3, 7–2, and 8–1 lineups at once.
+    Cases that split the Court in unusual ways count for less automatically.
+    Given the votes, there is a 95% chance the position is inside the bar.
+    Positive is labelled “more conservative outcomes” by convention, the side where the Republican-appointed justices sit on average.
+    The model is never told who appointed whom.
+  </p>
+  <p>
+    A legal reviewer can mark which side of a case is the conservative legal position (majority, dissent, or exclude) and how confident that mark is (high, medium, or low).
+    Those marks do not change the main score or the issue-area scores. Those scores come only from who voted with whom.
+    The marks are used for a simpler companion figure, each justice’s share of votes on the conservative side. That figure is not shown here.
+  </p>
+  <ul>
+    <li>A case marked “exclude” is dropped from that share. It stays in the main score, because who agreed with whom is still useful when no direction is assigned. The main score already down-weights cases that do not fit the usual left-right split.</li>
+    <li>Confidence only affects that share. A high-confidence mark counts fully, a medium-confidence mark counts as three-quarters of a case, and a low-confidence mark counts as half a case. A case the model labels itself, with no hand mark, counts fully, and only when the model is at least 90% sure which side is conservative.</li>
+  </ul>
+  <p>
+    For executive and federal power cases, the reviewer codes the ideological valence of the legal position, not which branch wins.
+    Presidential control of the executive branch counts as conservative. Limiting agency power over private parties counts as conservative.
+    A state challenging federal administrative action counts as conservative, except federal preemption of state tort or regulatory law against a business, where pro-preemption counts as conservative.
+    In criminal, immigration, and national-security cases the government counts as conservative regardless of president.
+    When these conflict, the reviewer codes by the policy at stake or excludes the case.
+    The computer does not apply that rule by itself.
+  </p>
+  <p>
+    A few justices had no yes-or-no disposition vote in the site’s vote file because they joined only part of an opinion, or, in one case, concurred in the judgment and dissented in part.
+    Those votes were checked against the Court’s slip-opinion PDFs. Verified disposition votes are applied from a local corrections file (config/vote_corrections.csv). The site’s own cases.json is not edited.
+    None of the blank cells was a recusal. A short note for the site’s developer lists each case and the likely cause.
+  </p>
+  <p>
+    A legal reviewer can mark a justice’s vote in a case as a textualist, originalist, or similar vote that may not track ordinary left-right politics.
+    Those flags are recorded and reported. They do not change the main score or the conservative-side share.
+    A sensitivity check, run separately, asks how Gorsuch’s numbers would move if those flagged votes were left out.
+  </p>
+  <p>
+    Issue scores re-estimate each justice’s position using one issue area’s cases at a time.
+    Areas come from keyword rules on case names and holdings, plus hand corrections.
+    Areas with fewer than 5 votes are marked low-n and stay close to the overall score.
+  </p>
+  <p>
+    Checks were done offline and are not part of the site data. The scores line up closely with the long-standing Martin-Quinn scores and with liberal-vote shares from the Supreme Court Database, and every Republican-appointed justice comes out to the right of every Democratic-appointed justice.
+    Hand-coded directions are compared with the Database’s labels only as a check. Disagreements often reflect the Database’s habit of coding a win for federal or executive power as liberal, which the rule above rejects.
+    Neither source’s data is included here.
+  </p>
+  <p>
+    Limits: four terms of data only. One left-right dimension, so it cannot separate, for example, a textualist or libertarian streak from general conservatism.
+    The Court picks its own cases, so the mix of cases changes from term to term.
+  </p>
+  <p class="credit">
+    Lean scores: Split-Vote Lean Score, an original model by October Term, estimated from votes in the Supreme Court’s published opinions, OT2022–OT2025.
+    Direction labels on a subset of cases were hand-coded for the companion conservative-side share; they are not an input to the main score.
+    Method validated against Martin &amp; Quinn (2002), “Dynamic Ideal Point Estimation via Markov Chain Monte Carlo for the U.S. Supreme Court, 1953–1999,” Political Analysis 10:134–153, and the Supreme Court Database (Spaeth et al., Version 2026 Release 01).
+    Neither source’s data is included or republished here.
+  </p>
+</Base>
