@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { repairLigatureToken } from "./ligatures.mjs";
 import { extractHolding, parseLineup } from "./parse-lineup.mjs";
 
 // These strings are the syllabus lineup passages from the official PDFs,
@@ -318,6 +319,22 @@ tion of clearly established federal law. The court of appeals is reversed.
   const headHolding = extractHolding(perCuriamHead);
   assert.match(headHolding.holdingLead, /unreasonable application of clearly established federal law/);
   assert.doesNotMatch(headHolding.holding, /Per Curiam/);
+});
+
+test("dropped ligature letters are restored only when one dictionary word fits", () => {
+  assert.equal(repairLigatureToken("offcial").text, "official");
+  assert.equal(repairLigatureToken("fnding").text, "finding");
+  assert.equal(repairLigatureToken("affrmed").text, "affirmed");
+  assert.equal(repairLigatureToken("Offcial").text, "Official");
+  assert.equal(repairLigatureToken("fled").text, "fled");
+  assert.equal(repairLigatureToken("fling").text, "fling");
+  assert.equal(repairLigatureToken("Jackson").text, "Jackson");
+  assert.equal(repairLigatureToken("court").text, "court");
+  assert.equal(repairLigatureToken("Ames").text, "Ames");
+  assert.equal(repairLigatureToken("Fred").text, "Fred");
+  assert.equal(repairLigatureToken("Sherman").text, "Sherman");
+  assert.equal(repairLigatureToken("Strang").text, "Strang");
+  assert.equal(repairLigatureToken("Conner").text, "Conner");
 });
 
 test("a syllabus author who disagrees with the opinion list is not confirmed", () => {

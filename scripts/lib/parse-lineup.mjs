@@ -11,6 +11,7 @@
 // the case is marked so the site can say so.
 
 import { JUSTICES, justiceByLastName } from "../../src/lib/justices.mjs";
+import { repairLigatures } from "./ligatures.mjs";
 
 const LAST_NAMES = JUSTICES.map((justice) => justice.lastName).join("|");
 const NAME_RE = new RegExp(`\\b(${LAST_NAMES})\\b`, "g");
@@ -76,7 +77,8 @@ function stripRunningHeads(text) {
     " ",
   );
   result = stripCaptions(result);
-  return result.replace(/\s+/g, " ").trim();
+  result = result.replace(/\s+/g, " ").trim();
+  return repairLigatures(result);
 }
 
 // Running captions look like "586 COX COMMUNICATIONS, INC. v. SONY MUSIC

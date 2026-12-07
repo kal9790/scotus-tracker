@@ -16,5 +16,8 @@
   },
   "dependencies": {
     "astro": "^5.16.0"
+  },
+  "devDependencies": {
+    "wordlist-english": "^1.2.1"
   }
 }
