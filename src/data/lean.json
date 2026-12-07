@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-12-07T12:42:24-05:00",
+ "generatedAt": "2026-12-07T12:57:56-05:00",
  "method": "Split-Vote Lean Score (SVLS): Bayesian one-dimensional item-response model fit from scratch to justices' votes in divided cases from the Court's own opinions (October Term data). Higher = more conservative on case outcomes; 0 = the Court's average; scale is standard deviations across the nine. ci = 95% credible interval.",
  "terms": [
   2022,
@@ -12,54 +12,54 @@
  "justices": [
   {
    "lastName": "Jackson",
-   "score": -1.64,
+   "score": -1.62,
    "ci": [
-    -1.99,
-    -1.27
+    -1.98,
+    -1.25
    ],
    "conservativeSideShare": {
-    "share": 0.059,
+    "share": 0.055,
     "ci": [
-     0.025,
-     0.119
+     0.023,
+     0.114
     ],
     "n": 105,
-    "effectiveWeight": 101.75
+    "effectiveWeight": 99.25
    },
    "agreement": {
     "Roberts": 0.45,
-    "Thomas": 0.185,
+    "Thomas": 0.182,
     "Alito": 0.213,
     "Sotomayor": 0.875,
     "Kagan": 0.802,
-    "Gorsuch": 0.324,
-    "Kavanaugh": 0.439,
-    "Barrett": 0.4
+    "Gorsuch": 0.327,
+    "Kavanaugh": 0.44,
+    "Barrett": 0.393
    },
    "issues": {
     "abortion_sex_gender": {
-     "score": -2.21,
+     "score": -2.2,
      "ci": [
       -3.7,
-      -0.85
+      -0.82
      ],
      "n": 4,
      "lowN": true
     },
     "agency_power": {
-     "score": -2.21,
+     "score": -2.2,
      "ci": [
-      -3.62,
+      -3.6,
       -1.02
      ],
      "n": 13,
      "lowN": false
     },
     "criminal": {
-     "score": -1.78,
+     "score": -1.73,
      "ci": [
-      -3.12,
-      -0.82
+      -3.1,
+      -0.77
      ],
      "n": 22,
      "lowN": false
@@ -74,43 +74,43 @@
      "lowN": false
     },
     "elections_voting": {
-     "score": -2.12,
+     "score": -2.11,
      "ci": [
-      -3.67,
+      -3.65,
       -0.82
      ],
      "n": 7,
      "lowN": false
     },
     "executive_power": {
-     "score": -1.96,
+     "score": -1.94,
      "ci": [
       -3.58,
-      -0.62
+      -0.6
      ],
      "n": 6,
      "lowN": false
     },
     "federalism_tribes": {
-     "score": -2.16,
+     "score": -2.15,
      "ci": [
-      -3.65,
-      -0.75
+      -3.63,
+      -0.72
      ],
      "n": 11,
      "lowN": false
     },
     "free_speech": {
-     "score": -2.08,
+     "score": -2.07,
      "ci": [
-      -3.6,
-      -0.75
+      -3.58,
+      -0.72
      ],
      "n": 5,
      "lowN": false
     },
     "guns": {
-     "score": -1.88,
+     "score": -1.87,
      "ci": [
       -3.52,
       -0.47
@@ -119,7 +119,7 @@
      "lowN": true
     },
     "immigration": {
-     "score": -1.76,
+     "score": -1.75,
      "ci": [
       -3.35,
       -0.55
@@ -128,16 +128,16 @@
      "lowN": false
     },
     "race_civil_rights": {
-     "score": -2.03,
+     "score": -2.02,
      "ci": [
-      -3.62,
-      -0.62
+      -3.6,
+      -0.6
      ],
      "n": 6,
      "lowN": false
     },
     "religion": {
-     "score": -1.8,
+     "score": -1.79,
      "ci": [
       -3.52,
       -0.3
@@ -149,42 +149,42 @@
   },
   {
    "lastName": "Sotomayor",
-   "score": -1.33,
+   "score": -1.37,
    "ci": [
-    -1.65,
-    -1.04
+    -1.69,
+    -1.07
    ],
    "conservativeSideShare": {
-    "share": 0.084,
+    "share": 0.086,
     "ci": [
-     0.041,
-     0.149
+     0.042,
+     0.153
     ],
     "n": 105,
-    "effectiveWeight": 101.75
+    "effectiveWeight": 99.25
    },
    "agreement": {
     "Roberts": 0.514,
-    "Thomas": 0.222,
+    "Thomas": 0.218,
     "Alito": 0.222,
     "Kagan": 0.883,
-    "Gorsuch": 0.333,
+    "Gorsuch": 0.327,
     "Kavanaugh": 0.486,
-    "Barrett": 0.476,
+    "Barrett": 0.467,
     "Jackson": 0.875
    },
    "issues": {
     "abortion_sex_gender": {
-     "score": -1.31,
+     "score": -1.33,
      "ci": [
-      -2.72,
+      -2.75,
       -0.35
      ],
      "n": 4,
      "lowN": true
     },
     "agency_power": {
-     "score": -2.07,
+     "score": -2.08,
      "ci": [
       -3.5,
       -0.92
@@ -193,43 +193,43 @@
      "lowN": false
     },
     "criminal": {
-     "score": -1.24,
+     "score": -1.36,
      "ci": [
-      -2.3,
-      -0.55
+      -2.6,
+      -0.57
      ],
      "n": 22,
      "lowN": false
     },
     "economic_other": {
-     "score": -1.4,
+     "score": -1.41,
      "ci": [
-      -2.55,
+      -2.58,
       -0.57
      ],
      "n": 23,
      "lowN": false
     },
     "elections_voting": {
-     "score": -1.94,
+     "score": -1.96,
      "ci": [
-      -3.48,
+      -3.5,
       -0.72
      ],
      "n": 7,
      "lowN": false
     },
     "executive_power": {
-     "score": -1.76,
+     "score": -1.77,
      "ci": [
-      -3.38,
+      -3.4,
       -0.52
      ],
      "n": 6,
      "lowN": false
     },
     "federalism_tribes": {
-     "score": -1.03,
+     "score": -1.04,
      "ci": [
       -2.45,
       0.03
@@ -238,45 +238,45 @@
      "lowN": false
     },
     "free_speech": {
-     "score": -1.92,
+     "score": -1.93,
      "ci": [
-      -3.43,
+      -3.45,
       -0.65
      ],
      "n": 5,
      "lowN": false
     },
     "guns": {
-     "score": -1.72,
+     "score": -1.74,
      "ci": [
-      -3.38,
-      -0.38
+      -3.4,
+      -0.4
      ],
      "n": 4,
      "lowN": true
     },
     "immigration": {
-     "score": -1.92,
+     "score": -1.95,
      "ci": [
-      -3.48,
+      -3.5,
       -0.67
      ],
      "n": 10,
      "lowN": false
     },
     "race_civil_rights": {
-     "score": -1.86,
+     "score": -1.87,
      "ci": [
-      -3.38,
+      -3.4,
       -0.55
      ],
      "n": 6,
      "lowN": false
     },
     "religion": {
-     "score": -1.59,
+     "score": -1.61,
      "ci": [
-      -3.3,
+      -3.33,
       -0.17
      ],
      "n": 1,
@@ -286,28 +286,28 @@
   },
   {
    "lastName": "Kagan",
-   "score": -0.91,
+   "score": -0.9,
    "ci": [
-    -1.23,
-    -0.6
+    -1.21,
+    -0.59
    ],
    "conservativeSideShare": {
-    "share": 0.14,
+    "share": 0.141,
     "ci": [
      0.083,
-     0.217
+     0.22
     ],
     "n": 105,
-    "effectiveWeight": 101.75
+    "effectiveWeight": 99.25
    },
    "agreement": {
     "Roberts": 0.586,
-    "Thomas": 0.259,
+    "Thomas": 0.255,
     "Alito": 0.25,
     "Sotomayor": 0.883,
-    "Gorsuch": 0.343,
+    "Gorsuch": 0.345,
     "Kavanaugh": 0.523,
-    "Barrett": 0.533,
+    "Barrett": 0.523,
     "Jackson": 0.802
    },
    "issues": {
@@ -321,34 +321,34 @@
      "lowN": true
     },
     "agency_power": {
-     "score": -0.82,
+     "score": -0.81,
      "ci": [
-      -1.6,
-      -0.27
+      -1.57,
+      -0.25
      ],
      "n": 13,
      "lowN": false
     },
     "criminal": {
-     "score": -1.25,
+     "score": -1.19,
      "ci": [
-      -2.27,
-      -0.52
+      -2.22,
+      -0.5
      ],
      "n": 23,
      "lowN": false
     },
     "economic_other": {
-     "score": -1.05,
+     "score": -1.04,
      "ci": [
-      -2.08,
-      -0.35
+      -2.05,
+      -0.32
      ],
      "n": 23,
      "lowN": false
     },
     "elections_voting": {
-     "score": -0.96,
+     "score": -0.95,
      "ci": [
       -2.05,
       -0.25
@@ -357,10 +357,10 @@
      "lowN": false
     },
     "executive_power": {
-     "score": -1.55,
+     "score": -1.54,
      "ci": [
-      -3.15,
-      -0.42
+      -3.12,
+      -0.4
      ],
      "n": 6,
      "lowN": false
@@ -375,18 +375,18 @@
      "lowN": false
     },
     "free_speech": {
-     "score": -0.87,
+     "score": -0.86,
      "ci": [
       -2.0,
-      -0.1
+      -0.07
      ],
      "n": 5,
      "lowN": false
     },
     "guns": {
-     "score": -1.49,
+     "score": -1.48,
      "ci": [
-      -3.1,
+      -3.08,
       -0.3
      ],
      "n": 4,
@@ -402,7 +402,7 @@
      "lowN": false
     },
     "race_civil_rights": {
-     "score": -0.62,
+     "score": -0.61,
      "ci": [
       -1.85,
       0.23
@@ -411,10 +411,10 @@
      "lowN": false
     },
     "religion": {
-     "score": -1.35,
+     "score": -1.34,
      "ci": [
-      -3.05,
-      -0.05
+      -3.02,
+      -0.02
      ],
      "n": 1,
      "lowN": true
@@ -429,22 +429,22 @@
     0.38
    ],
    "conservativeSideShare": {
-    "share": 0.578,
+    "share": 0.58,
     "ci": [
-     0.48,
-     0.67
+     0.481,
+     0.673
     ],
     "n": 105,
-    "effectiveWeight": 102.0
+    "effectiveWeight": 99.5
    },
    "agreement": {
-    "Thomas": 0.602,
+    "Thomas": 0.6,
     "Alito": 0.633,
     "Sotomayor": 0.514,
     "Kagan": 0.586,
-    "Gorsuch": 0.602,
-    "Kavanaugh": 0.898,
-    "Barrett": 0.81,
+    "Gorsuch": 0.6,
+    "Kavanaugh": 0.891,
+    "Barrett": 0.804,
     "Jackson": 0.45
    },
    "issues": {
@@ -467,10 +467,10 @@
      "lowN": false
     },
     "criminal": {
-     "score": 0.18,
+     "score": 0.17,
      "ci": [
       -0.12,
-      0.5
+      0.48
      ],
      "n": 23,
      "lowN": false
@@ -487,7 +487,7 @@
     "elections_voting": {
      "score": 0.14,
      "ci": [
-      -0.33,
+      -0.32,
       0.6
      ],
      "n": 7,
@@ -505,8 +505,8 @@
     "federalism_tribes": {
      "score": 0.04,
      "ci": [
-      -0.8,
-      0.65
+      -0.77,
+      0.62
      ],
      "n": 11,
      "lowN": false
@@ -521,7 +521,7 @@
      "lowN": false
     },
     "guns": {
-     "score": 0.36,
+     "score": 0.35,
      "ci": [
       -0.4,
       1.15
@@ -542,7 +542,7 @@
      "score": -0.39,
      "ci": [
       -1.35,
-      0.33
+      0.3
      ],
      "n": 6,
      "lowN": false
@@ -563,26 +563,26 @@
    "score": 0.29,
    "ci": [
     0.13,
-    0.45
+    0.44
    ],
    "conservativeSideShare": {
-    "share": 0.643,
+    "share": 0.638,
     "ci": [
-     0.544,
-     0.731
+     0.539,
+     0.727
     ],
-    "n": 101,
-    "effectiveWeight": 98.0
+    "n": 103,
+    "effectiveWeight": 97.5
    },
    "agreement": {
-    "Roberts": 0.898,
-    "Thomas": 0.654,
-    "Alito": 0.724,
+    "Roberts": 0.891,
+    "Thomas": 0.648,
+    "Alito": 0.72,
     "Sotomayor": 0.486,
     "Kagan": 0.523,
-    "Gorsuch": 0.587,
-    "Barrett": 0.843,
-    "Jackson": 0.439
+    "Gorsuch": 0.574,
+    "Barrett": 0.84,
+    "Jackson": 0.44
    },
    "issues": {
     "abortion_sex_gender": {
@@ -604,10 +604,10 @@
      "lowN": false
     },
     "criminal": {
-     "score": 0.32,
+     "score": 0.31,
      "ci": [
       0.0,
-      0.67
+      0.65
      ],
      "n": 23,
      "lowN": false
@@ -622,10 +622,10 @@
      "lowN": false
     },
     "elections_voting": {
-     "score": 0.42,
+     "score": 0.43,
      "ci": [
       -0.22,
-      1.38
+      1.4
      ],
      "n": 5,
      "lowN": false
@@ -667,12 +667,12 @@
      "lowN": true
     },
     "immigration": {
-     "score": 0.54,
+     "score": 0.43,
      "ci": [
-      -0.05,
-      1.35
+      -0.02,
+      0.98
      ],
-     "n": 8,
+     "n": 10,
      "lowN": false
     },
     "race_civil_rights": {
@@ -697,36 +697,36 @@
   },
   {
    "lastName": "Barrett",
-   "score": 0.36,
+   "score": 0.38,
    "ci": [
-    0.2,
-    0.52
+    0.22,
+    0.53
    ],
    "conservativeSideShare": {
-    "share": 0.629,
+    "share": 0.64,
     "ci": [
-     0.529,
-     0.72
+     0.54,
+     0.73
     ],
-    "n": 99,
-    "effectiveWeight": 95.75
+    "n": 101,
+    "effectiveWeight": 95.25
    },
    "agreement": {
-    "Roberts": 0.81,
-    "Thomas": 0.706,
-    "Alito": 0.68,
-    "Sotomayor": 0.476,
-    "Kagan": 0.533,
-    "Gorsuch": 0.625,
-    "Kavanaugh": 0.843,
-    "Jackson": 0.4
+    "Roberts": 0.804,
+    "Thomas": 0.717,
+    "Alito": 0.686,
+    "Sotomayor": 0.467,
+    "Kagan": 0.523,
+    "Gorsuch": 0.626,
+    "Kavanaugh": 0.84,
+    "Jackson": 0.393
    },
    "issues": {
     "abortion_sex_gender": {
-     "score": 1.0,
+     "score": 1.01,
      "ci": [
       -0.05,
-      2.53
+      2.55
      ],
      "n": 4,
      "lowN": true
@@ -741,12 +741,12 @@
      "lowN": false
     },
     "criminal": {
-     "score": 0.62,
+     "score": 0.66,
      "ci": [
-      0.23,
-      1.1
+      0.3,
+      1.15
      ],
-     "n": 21,
+     "n": 22,
      "lowN": false
     },
     "economic_other": {
@@ -762,7 +762,7 @@
      "score": 0.26,
      "ci": [
       -0.27,
-      0.85
+      0.88
      ],
      "n": 6,
      "lowN": false
@@ -786,10 +786,10 @@
      "lowN": false
     },
     "free_speech": {
-     "score": 0.5,
+     "score": 0.51,
      "ci": [
       -0.2,
-      1.43
+      1.45
      ],
      "n": 5,
      "lowN": false
@@ -804,12 +804,12 @@
      "lowN": true
     },
     "immigration": {
-     "score": 0.43,
+     "score": 0.44,
      "ci": [
-      -0.07,
+      -0.02,
       1.03
      ],
-     "n": 9,
+     "n": 10,
      "lowN": false
     },
     "race_civil_rights": {
@@ -822,10 +822,10 @@
      "lowN": true
     },
     "religion": {
-     "score": 0.81,
+     "score": 0.82,
      "ci": [
       -0.55,
-      2.48
+      2.5
      ],
      "n": 1,
      "lowN": true
@@ -834,60 +834,60 @@
   },
   {
    "lastName": "Gorsuch",
-   "score": 0.58,
+   "score": 0.56,
    "ci": [
-    0.35,
-    0.78
+    0.34,
+    0.77
    ],
    "conservativeSideShare": {
-    "share": 0.681,
+    "share": 0.674,
     "ci": [
-     0.584,
-     0.764
+     0.577,
+     0.759
     ],
-    "n": 102,
-    "effectiveWeight": 98.75
+    "n": 104,
+    "effectiveWeight": 98.25
    },
    "agreement": {
-    "Roberts": 0.602,
-    "Thomas": 0.629,
-    "Alito": 0.67,
-    "Sotomayor": 0.333,
-    "Kagan": 0.343,
-    "Kavanaugh": 0.587,
-    "Barrett": 0.625,
-    "Jackson": 0.324
+    "Roberts": 0.6,
+    "Thomas": 0.624,
+    "Alito": 0.667,
+    "Sotomayor": 0.327,
+    "Kagan": 0.345,
+    "Kavanaugh": 0.574,
+    "Barrett": 0.626,
+    "Jackson": 0.327
    },
    "issues": {
     "abortion_sex_gender": {
-     "score": 1.12,
+     "score": 1.11,
      "ci": [
       -0.02,
-      2.78
+      2.75
      ],
      "n": 4,
      "lowN": true
     },
     "agency_power": {
-     "score": 1.38,
+     "score": 1.37,
      "ci": [
       0.58,
-      2.62
+      2.6
      ],
      "n": 13,
      "lowN": false
     },
     "criminal": {
-     "score": 0.5,
+     "score": 0.45,
      "ci": [
-      0.12,
-      0.9
+      0.1,
+      0.83
      ],
-     "n": 22,
+     "n": 23,
      "lowN": false
     },
     "economic_other": {
-     "score": 0.53,
+     "score": 0.52,
      "ci": [
       0.08,
       1.03
@@ -896,7 +896,7 @@
      "lowN": false
     },
     "elections_voting": {
-     "score": 1.51,
+     "score": 1.5,
      "ci": [
       0.53,
       2.83
@@ -905,28 +905,28 @@
      "lowN": false
     },
     "executive_power": {
-     "score": 0.79,
+     "score": 0.78,
      "ci": [
-      0.2,
+      0.17,
       1.78
      ],
      "n": 6,
      "lowN": false
     },
     "federalism_tribes": {
-     "score": 0.26,
+     "score": 0.25,
      "ci": [
       -0.52,
-      0.88
+      0.85
      ],
      "n": 11,
      "lowN": false
     },
     "free_speech": {
-     "score": 0.99,
+     "score": 0.98,
      "ci": [
       0.15,
-      2.23
+      2.2
      ],
      "n": 5,
      "lowN": false
@@ -934,35 +934,35 @@
     "guns": {
      "score": 0.4,
      "ci": [
-      -0.35,
-      1.23
+      -0.38,
+      1.2
      ],
      "n": 4,
      "lowN": true
     },
     "immigration": {
-     "score": 0.31,
+     "score": 0.33,
      "ci": [
-      -0.2,
+      -0.15,
       0.83
      ],
-     "n": 9,
+     "n": 10,
      "lowN": false
     },
     "race_civil_rights": {
-     "score": 0.84,
+     "score": 0.83,
      "ci": [
-      0.3,
+      0.28,
       1.65
      ],
      "n": 5,
      "lowN": false
     },
     "religion": {
-     "score": 0.94,
+     "score": 0.93,
      "ci": [
-      -0.42,
-      2.68
+      -0.45,
+      2.65
      ],
      "n": 1,
      "lowN": true
@@ -971,28 +971,28 @@
   },
   {
    "lastName": "Alito",
-   "score": 1.15,
+   "score": 1.14,
    "ci": [
     0.9,
-    1.48
+    1.47
    ],
    "conservativeSideShare": {
-    "share": 0.922,
+    "share": 0.92,
     "ci": [
-     0.856,
-     0.963
+     0.853,
+     0.962
     ],
     "n": 102,
-    "effectiveWeight": 99.0
+    "effectiveWeight": 96.5
    },
    "agreement": {
     "Roberts": 0.633,
-    "Thomas": 0.848,
+    "Thomas": 0.85,
     "Sotomayor": 0.222,
     "Kagan": 0.25,
-    "Gorsuch": 0.67,
-    "Kavanaugh": 0.724,
-    "Barrett": 0.68,
+    "Gorsuch": 0.667,
+    "Kavanaugh": 0.72,
+    "Barrett": 0.686,
     "Jackson": 0.213
    },
    "issues": {
@@ -1000,7 +1000,7 @@
      "score": 1.4,
      "ci": [
       0.03,
-      3.12
+      3.1
      ],
      "n": 3,
      "lowN": true
@@ -1015,7 +1015,7 @@
      "lowN": false
     },
     "criminal": {
-     "score": 1.55,
+     "score": 1.53,
      "ci": [
       0.75,
       2.8
@@ -1027,7 +1027,7 @@
      "score": 1.02,
      "ci": [
       0.55,
-      1.68
+      1.65
      ],
      "n": 22,
      "lowN": false
@@ -1036,13 +1036,13 @@
      "score": 1.66,
      "ci": [
       0.5,
-      3.23
+      3.2
      ],
      "n": 6,
      "lowN": false
     },
     "executive_power": {
-     "score": 1.79,
+     "score": 1.78,
      "ci": [
       0.67,
       3.33
@@ -1054,16 +1054,16 @@
      "score": 1.18,
      "ci": [
       0.5,
-      2.2
+      2.23
      ],
      "n": 11,
      "lowN": false
     },
     "free_speech": {
-     "score": 1.12,
+     "score": 1.11,
      "ci": [
       0.2,
-      2.58
+      2.55
      ],
      "n": 5,
      "lowN": false
@@ -1072,15 +1072,15 @@
      "score": 1.21,
      "ci": [
       0.3,
-      2.6
+      2.58
      ],
      "n": 4,
      "lowN": true
     },
     "immigration": {
-     "score": 2.03,
+     "score": 2.02,
      "ci": [
-      0.85,
+      0.83,
       3.5
      ],
      "n": 10,
@@ -1108,33 +1108,33 @@
   },
   {
    "lastName": "Thomas",
-   "score": 1.27,
+   "score": 1.28,
    "ci": [
-    0.99,
-    1.6
+    1.01,
+    1.61
    ],
    "conservativeSideShare": {
-    "share": 0.891,
+    "share": 0.896,
     "ci": [
-     0.818,
-     0.941
+     0.824,
+     0.945
     ],
-    "n": 102,
-    "effectiveWeight": 98.75
+    "n": 104,
+    "effectiveWeight": 98.25
    },
    "agreement": {
-    "Roberts": 0.602,
-    "Alito": 0.848,
-    "Sotomayor": 0.222,
-    "Kagan": 0.259,
-    "Gorsuch": 0.629,
-    "Kavanaugh": 0.654,
-    "Barrett": 0.706,
-    "Jackson": 0.185
+    "Roberts": 0.6,
+    "Alito": 0.85,
+    "Sotomayor": 0.218,
+    "Kagan": 0.255,
+    "Gorsuch": 0.624,
+    "Kavanaugh": 0.648,
+    "Barrett": 0.717,
+    "Jackson": 0.182
    },
    "issues": {
     "abortion_sex_gender": {
-     "score": 1.51,
+     "score": 1.52,
      "ci": [
       0.12,
       3.23
@@ -1143,28 +1143,28 @@
      "lowN": true
     },
     "agency_power": {
-     "score": 1.15,
+     "score": 1.16,
      "ci": [
       0.5,
-      2.23
+      2.25
      ],
      "n": 13,
      "lowN": false
     },
     "criminal": {
-     "score": 1.37,
+     "score": 1.4,
      "ci": [
-      0.67,
-      2.58
+      0.7,
+      2.6
      ],
-     "n": 22,
+     "n": 23,
      "lowN": false
     },
     "economic_other": {
      "score": 1.48,
      "ci": [
       0.8,
-      2.53
+      2.55
      ],
      "n": 22,
      "lowN": false
@@ -1184,14 +1184,14 @@
       0.67,
       3.43
      ],
-     "n": 5,
+     "n": 6,
      "lowN": false
     },
     "federalism_tribes": {
-     "score": 1.37,
+     "score": 1.38,
      "ci": [
-      0.6,
-      2.6
+      0.62,
+      2.62
      ],
      "n": 11,
      "lowN": false
@@ -1200,7 +1200,7 @@
      "score": 1.87,
      "ci": [
       0.6,
-      3.38
+      3.4
      ],
      "n": 5,
      "lowN": false
@@ -1209,13 +1209,13 @@
      "score": 2.04,
      "ci": [
       0.8,
-      3.5
+      3.53
      ],
      "n": 4,
      "lowN": true
     },
     "immigration": {
-     "score": 1.39,
+     "score": 1.38,
      "ci": [
       0.55,
       2.85
@@ -1224,7 +1224,7 @@
      "lowN": false
     },
     "race_civil_rights": {
-     "score": 1.96,
+     "score": 1.97,
      "ci": [
       0.88,
       3.43

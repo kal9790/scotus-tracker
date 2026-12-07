@@ -39,7 +39,18 @@ const issues = issueKeys.map((key) => {
     }));
   return { key, label: issueLabel(key), rows, allLow: rows.length > 0 && rows.every((row) => row.lowN) };
 });
-const generated = formatDate(String(lean.generatedAt).slice(0, 10));
+function generatedLabel(iso) {
+  const date = formatDate(String(iso).slice(0, 10));
+  const clock = String(iso).match(/T(\d{2}):(\d{2})/);
+  if (!clock) return date;
+  let hour = Number(clock[1]);
+  const suffix = hour >= 12 ? "p.m." : "a.m.";
+  hour = hour % 12 || 12;
+  const offset = String(iso).match(/([+-]\d{2}:\d{2})$/)?.[1];
+  const zone = offset === "-05:00" || offset === "-04:00" ? " ET" : "";
+  return `${date}, ${hour}:${clock[2]} ${suffix}${zone}`;
+}
+const generated = generatedLabel(lean.generatedAt);
 const terms = lean.terms.map((term) => termLabel(term)).join(", ");
 ---
 <Base current="lean" title="Ideological lean">
@@ -115,6 +126,16 @@ const terms = lean.terms.map((term) => termLabel(term)).join(", ");
     In criminal, immigration, and national-security cases the government counts as conservative regardless of president.
     When these conflict, the reviewer codes by the policy at stake or excludes the case.
     The computer does not apply that rule by itself.
+  </p>
+  <p>
+    A few justices had no yes-or-no disposition vote in the site’s vote file because they joined only part of an opinion, or, in one case, concurred in the judgment and dissented in part.
+    Those votes were checked against the Court’s slip-opinion PDFs. Verified disposition votes are applied from a local corrections file (config/vote_corrections.csv). The site’s own cases.json is not edited.
+    None of the blank cells was a recusal. A short note for the site’s developer lists each case and the likely cause.
+  </p>
+  <p>
+    A legal reviewer can mark a justice’s vote in a case as a textualist, originalist, or similar vote that may not track ordinary left-right politics.
+    Those flags are recorded and reported. They do not change the main score or the conservative-side share.
+    A sensitivity check, run separately, asks how Gorsuch’s numbers would move if those flagged votes were left out.
   </p>
   <p>
     Issue scores re-estimate each justice’s position using one issue area’s cases at a time.
