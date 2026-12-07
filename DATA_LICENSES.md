@@ -5,7 +5,7 @@ It records what each source says about reuse, with a link, and whether that sour
 
 Nothing in here is legal advice. It is a reading of the pages linked below, checked on December 6, 2026.
 
-The short version: the site uses Supreme Court slip opinions only. Those are U.S. government works. Oyez, the Supreme Court Database, CourtListener’s API, and Justia’s website terms are not a good fit for a site that might make money, so their text and data are not in this project.
+The short version: the site uses Supreme Court slip opinions and official justice portraits. Those are U.S. government works. Oyez, the Supreme Court Database, CourtListener’s API, and Justia’s website terms are not a good fit for a site that might make money, so their text and data are not in this project. The portraits were checked on Wikimedia Commons file pages; the photographs themselves are the Court’s, not Oyez’s.
 
 ## Used
 
@@ -21,6 +21,7 @@ What is stored in `src/data/cases.json`:
 - the author mark in the Court’s “J.” column
 - the link to the official PDF
 - when the syllabus prints one, the sentence that says who joined, concurred, or dissented
+- when the syllabus prints a “Held:” section, that passage, copied as printed after running heads and line-break hyphens are removed
 
 What is not copied: the Court’s web design, seals, or the full text of opinions. The PDF stays on supremecourt.gov. The reader follows a link.
 
@@ -30,6 +31,26 @@ License, as stated in law that covers these documents:
 - The Court held in Banks v. Manchester, 128 U.S. 244, 253 (1888), that a judge cannot claim a copyright in “the opinion or decision, the statement of the case, or the syllabus or headnote” prepared in that capacity.
 
 Commercial use: yes. These are public-domain government works. A public site, including one that later charges money, can quote them and link to them. Say plainly that the site is not the Supreme Court.
+
+### Official justice portraits
+
+Small copies live in `public/justices/`. Each one was downloaded from Wikimedia Commons on December 6, 2026, then resized to 128 pixels. The site does not hotlink. The MIT license on the code does not cover these images.
+
+Each file page was opened on its own. The license template on the page is what is recorded here. A file that was not clearly a public-domain U.S. government work would not have been used. No justice in the site’s data needed a fallback. Stephen Breyer and other retired justices do not appear in the vote data, so they have no portrait here.
+
+| Justice | Photographer | Credit | License on the file page | Wikimedia file page | Original file |
+| --- | --- | --- | --- | --- | --- |
+| Roberts | Steve Petteway | Steve Petteway, official portrait of the Chief Justice | Public domain, U.S. government work (`PD-USGov`) | <https://commons.wikimedia.org/wiki/File:Official_roberts_CJ.jpg> | <https://upload.wikimedia.org/wikipedia/commons/4/43/Official_roberts_CJ.jpg> |
+| Thomas | Steve Petteway | Steve Petteway, Collection of the Supreme Court of the United States | Public domain, U.S. government work (`PD-USGov-SCOTUS`) | <https://commons.wikimedia.org/wiki/File:Clarence_Thomas_official_SCOTUS_portrait.jpg> | <https://upload.wikimedia.org/wikipedia/commons/5/58/Clarence_Thomas_official_SCOTUS_portrait.jpg> |
+| Alito | Steve Petteway | Steve Petteway, Collection of the Supreme Court of the United States | Public domain, U.S. government work (`PD-USGov`) | <https://commons.wikimedia.org/wiki/File:Samuel_Alito_official_photo.jpg> | <https://upload.wikimedia.org/wikipedia/commons/a/ac/Samuel_Alito_official_photo.jpg> |
+| Sotomayor | Steve Petteway | Steve Petteway, Collection of the Supreme Court of the United States | Public domain, U.S. government work (`PD-USGov`) | <https://commons.wikimedia.org/wiki/File:Sonia_Sotomayor_in_SCOTUS_robe.jpg> | <https://upload.wikimedia.org/wikipedia/commons/1/15/Sonia_Sotomayor_in_SCOTUS_robe.jpg> |
+| Kagan | Steve Petteway | Steve Petteway, Collection of the Supreme Court of the United States | Public domain, U.S. government work (`PD-USGov-SCOTUS`) | <https://commons.wikimedia.org/wiki/File:Elena_Kagan_Official_SCOTUS_Portrait_(2013).jpg> | <https://upload.wikimedia.org/wikipedia/commons/c/ce/Elena_Kagan_Official_SCOTUS_Portrait_%282013%29.jpg> |
+| Gorsuch | Franz Jantzen | Franz Jantzen, Collection of the Supreme Court of the United States | Public domain, U.S. government work (`PD-USGov-SCOTUS`) | <https://commons.wikimedia.org/wiki/File:Associate_Justice_Neil_Gorsuch_Official_Portrait.jpg> | <https://upload.wikimedia.org/wikipedia/commons/9/97/Associate_Justice_Neil_Gorsuch_Official_Portrait.jpg> |
+| Kavanaugh | Not named on the file page | Collection of the Supreme Court of the United States | Public domain, U.S. government work (`PD-USGov-SCOTUS`) | <https://commons.wikimedia.org/wiki/File:Associate_Justice_Brett_Kavanaugh_Official_Portrait.jpg> | <https://upload.wikimedia.org/wikipedia/commons/a/a2/Associate_Justice_Brett_Kavanaugh_Official_Portrait.jpg> |
+| Barrett | Not named on the file page | United States Supreme Court | Public domain, U.S. government work (`PD-USGov-SCOTUS`) | <https://commons.wikimedia.org/wiki/File:Amy_Coney_Barrett_official_portrait.jpg> | <https://upload.wikimedia.org/wikipedia/commons/f/f2/Amy_Coney_Barrett_official_portrait.jpg> |
+| Jackson | Fred Schilling | Fred Schilling, Collection of the Supreme Court of the United States | Public domain, U.S. government work (`PD-USGov-SCOTUS`) | <https://commons.wikimedia.org/wiki/File:Ketanji_Brown_Jackson_official_SCOTUS_portrait.jpg> | <https://upload.wikimedia.org/wikipedia/commons/d/d6/Ketanji_Brown_Jackson_official_SCOTUS_portrait.jpg> |
+
+Commercial use: yes. These are public-domain U.S. government works. Say that the photographs are the Court’s, and that this site is not the Supreme Court.
 
 ## Considered and not used
 
@@ -82,4 +103,4 @@ No Justia summary, page design, or logo is used, and the site does not link to J
 
 ## Code in this repository
 
-The program that builds the site is under the MIT license (`LICENSE`). That license covers the code. It does not change the status of the Court documents. Do not drop an Oyez export or a Supreme Court Database file into `src/data/` if the site might be public and paid.
+The program that builds the site is under the MIT license (`LICENSE`). That license covers the code. It does not change the status of the Court documents, and it does not cover the justice portraits in `public/justices/`. Do not drop an Oyez export or a Supreme Court Database file into `src/data/` if the site might be public and paid.

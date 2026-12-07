@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { parseLineup } from "../../scripts/lib/parse-lineup.mjs";
-import { agreement, authorship, lineupCases, majorityRates, summarize } from "./stats.mjs";
+import { agreement, authorship, lineupCases, majorityRates, sideOf, summarize } from "./stats.mjs";
 
 // Build case records from real syllabus passages. The names and votes
 // are the Court's, not invented examples.
@@ -70,6 +70,40 @@ test("authorship and majority rate follow the syllabus roles", () => {
   assert.equal(jackson.withJudgment, 0);
   const roberts = rates.find((row) => row.lastName === "Roberts");
   assert.equal(roberts.withJudgment, 2);
+});
+
+test("concurrences in the judgment count with the majority", () => {
+  assert.equal(sideOf("concur_judgment"), "with");
+  assert.equal(sideOf("concurred"), "with");
+  assert.equal(sideOf("joined_and_concurred"), "with");
+  assert.equal(sideOf("dissent_in_part"), "against");
+  assert.equal(sideOf("dissent_author"), "against");
+
+  assert.equal(glacier.split, "8-1");
+  const glacierRates = Object.fromEntries(majorityRates([glacier]).map((row) => [row.lastName, row]));
+  assert.equal(glacierRates.Thomas.withJudgment, 1);
+  assert.equal(glacierRates.Gorsuch.withJudgment, 1);
+  assert.equal(glacierRates.Alito.withJudgment, 1);
+  assert.equal(glacierRates.Jackson.withJudgment, 0);
+  const glacierAgreement = agreement([glacier]);
+  assert.equal(glacierAgreement.cells.Thomas.Barrett.same, 1);
+  assert.equal(glacierAgreement.cells.Thomas.Jackson.same, 0);
+  assert.equal(glacierAgreement.cells.Gorsuch.Jackson.same, 0);
+
+  const ames = asCase(
+    "Ames v. Ohio Department of Youth Services",
+    2024,
+    "JACKSON, J., delivered the opinion for a unanimous Court. THOMAS, J., filed a concurring opinion, in which GORSUCH, J., joined.",
+    "Jackson",
+  );
+  assert.equal(ames.split, "9-0");
+  const amesRates = Object.fromEntries(majorityRates([ames]).map((row) => [row.lastName, row]));
+  assert.equal(amesRates.Thomas.withJudgment, 1);
+  assert.equal(amesRates.Gorsuch.withJudgment, 1);
+  assert.equal(amesRates.Jackson.withJudgment, 1);
+  const amesAgreement = agreement([ames]);
+  assert.equal(amesAgreement.cells.Thomas.Jackson.same, 1);
+  assert.equal(amesAgreement.cells.Thomas.Gorsuch.same, 1);
 });
 
 test("agreement counts only shared sides of the judgment", () => {

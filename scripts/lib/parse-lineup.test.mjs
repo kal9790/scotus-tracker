@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { parseLineup } from "./parse-lineup.mjs";
+import { repairLigatureToken, restoreFiledInContext } from "./ligatures.mjs";
+import { extractHolding, parseLineup } from "./parse-lineup.mjs";
 
 // These strings are the syllabus lineup passages from the official PDFs,
 // including the line breaks and the "fi" ligature that pdftotext drops
@@ -186,6 +187,201 @@ Daniel R. Ortiz argued the cause
   assert.equal(role.Sotomayor, "dissent_author");
   assert.equal(role.Kagan, "dissent_author");
   assert.equal(role.Jackson, "dissent_author");
+});
+
+test("running heads are stripped from the quoted syllabus", () => {
+  const ames = `
+JACKSON, J., delivered the opinion for a unanimous Court. THOMAS, J., filed a concurring opinion, in which GORSUCH, J., joined.
+_________________
+_________________
+1 Cite as: 605 U. S. ____ (2025)
+Opinion of the Court
+NOTICE: This opinion is subject to formal revision before publication in the United States Reports.
+`;
+  const amesResult = parseLineup(ames, { slipAuthorLastName: "Jackson" });
+  assert.equal(amesResult.voteStatus, "complete");
+  assert.equal(amesResult.split, "9-0");
+  assert.match(amesResult.lineupSentence, /JACKSON, J\., delivered the opinion for a unanimous Court/);
+  assert.match(amesResult.lineupSentence, /THOMAS, J\., filed a concurring opinion/);
+  assert.doesNotMatch(amesResult.lineupSentence, /Cite as|Syllabus|OCTOBER TERM|Opinion of the Court|_{2,}|NOTICE:/);
+
+  const midSentence = `
+Kagan, J., delivered the opinion of the Court, in which Roberts, C. J., and Alito, Sotomayor, Gorsuch, Kavanaugh, Barrett, and Jackson,
+OCTOBER TERM 2025
+Cite as: 608 U. S. 713 (2026) 717
+Opinion of the Court
+JJ., joined. Thomas, J., filed a dissenting opinion.
+`;
+  const midResult = parseLineup(midSentence, { slipAuthorLastName: "Kagan" });
+  assert.equal(midResult.voteStatus, "complete");
+  assert.equal(midResult.split, "8-1");
+  assert.match(midResult.lineupSentence, /the opinion of the Court/);
+  assert.match(midResult.lineupSentence, /Jackson, JJ\., joined/);
+  assert.doesNotMatch(midResult.lineupSentence, /Cite as|Syllabus|OCTOBER TERM|Opinion of the Court/);
+
+  const caption = `
+Thomas, J., delivered the opinion of the Court, in which Roberts, C. J., and Alito, Kagan, Gorsuch, Kavanaugh, and Barrett, JJ., joined. Sotomayor, J., filed an opinion concurring in the judgment, in which Jackson, J., joined, post, p. 596.
+586 COX COMMUNICATIONS, INC. v. SONY MUSIC ENTERTAINMENT Syllabus
+E. Joshua Rosenkranz argued the cause for petitioner.
+`;
+  const captionResult = parseLineup(caption, { slipAuthorLastName: "Thomas" });
+  assert.equal(captionResult.voteStatus, "complete");
+  assert.equal(captionResult.split, "9-0");
+  assert.match(captionResult.lineupSentence, /post, p\. 596\./);
+  assert.doesNotMatch(captionResult.lineupSentence, /COX|Syllabus|Rosenkranz|Cite as/);
+});
+
+test("the Held section is copied out, and a per curiam without one is left blank", () => {
+  const trump = `
+A federal grand jury indicted former President Donald J. Trump on four
+counts. Trump moved to dismiss the indictment based on Presidential immunity.
+Held: Under our constitutional structure of separated powers, the nature
+of Presidential power entitles a former President to absolute immunity
+from criminal prosecution for actions within his conclusive and preclu-
+sive constitutional authority. And he is entitled to at least presumptive
+immunity from prosecution for all his official acts. There is no immu-
+nity for unofficial acts. Pp. 605–642.
+(a) This case is the first criminal prosecution in our Nation's history
+of a former President. Pp. 605–616.
+Cite as: 603 U. S. 593 (2024)
+Syllabus
+Roberts, C. J., delivered the opinion of the Court, in which Thomas, Alito, Gorsuch, and Kavanaugh, JJ., joined.
+`;
+  const trumpHolding = extractHolding(trump);
+  assert.ok(trumpHolding);
+  assert.equal(
+    trumpHolding.holdingLead,
+    "Under our constitutional structure of separated powers, the nature of Presidential power entitles a former President to absolute immunity from criminal prosecution for actions within his conclusive and preclusive constitutional authority.",
+  );
+  assert.match(trumpHolding.holding, /There is no immunity for unofficial acts/);
+  assert.match(trumpHolding.holding, /\(a\) This case is the first criminal prosecution/);
+  assert.doesNotMatch(trumpHolding.holding, /Roberts, C\. J\., delivered|Cite as|Syllabus/);
+
+  const ames = `
+Held: The Sixth Circuit's “background circumstances” rule—which re-
+quires members of a majority group to satisfy a heightened evidentiary
+standard—cannot be squared with the
+OCTOBER TERM 2024
+Cite as: 605 U. S. ____ (2025)
+Opinion of the Court
+text of Title VII or the Court's precedents. Pp. 308–313.
+(a) Title VII's disparate-treatment provision bars employers from intentionally discriminating. Pp. 308–311.
+Jackson, J., delivered the opinion for a unanimous Court.
+`;
+  const amesHolding = extractHolding(ames);
+  assert.ok(amesHolding);
+  assert.match(amesHolding.holdingLead, /cannot be squared with the text of Title VII or the Court's precedents\./);
+  assert.doesNotMatch(amesHolding.holdingLead, /Cite as|OCTOBER TERM|Opinion of the Court/);
+  assert.match(amesHolding.holding, /\(a\) Title VII/);
+  assert.doesNotMatch(amesHolding.holding, /Jackson, J\., delivered/);
+
+  const withAbbreviation = `
+Held: The statute, 18 U. S. C. §3231, grants jurisdiction over offenses against the laws of the United States. The courts below may consider the rest.
+Roberts, C. J., delivered the opinion of the Court.
+`;
+  const abbreviated = extractHolding(withAbbreviation);
+  assert.equal(
+    abbreviated.holdingLead,
+    "The statute, 18 U. S. C. §3231, grants jurisdiction over offenses against the laws of the United States.",
+  );
+
+  const perCuriam = `
+PER CURIAM.
+The President has invoked the Alien Enemies Act, Rev. Stat. §4067, 50 U. S. C. §21, to remove Venezuelan nationals.
+Applicants seek injunctive relief against summary removal.
+`;
+  assert.equal(extractHolding(perCuriam), null);
+
+  const numbered = `
+Held: 1. The District Court has jurisdiction under §3231 over this criminal prosecution. Section 3231 grants original jurisdiction.
+Roberts, C. J., delivered the opinion of the Court.
+`;
+  const numberedHolding = extractHolding(numbered);
+  assert.match(numberedHolding.holdingLead, /^1\. The District Court has jurisdiction/);
+  assert.match(numberedHolding.holdingLead, /criminal prosecution\.$/);
+
+  const splitWord = `
+Held: Congress had sought to limit an agency whose commissioners were congres-
+Cite as: 609 U. S. 422 (2026) 425
+Syllabus
+sional appointees. The statute violates the separation of powers.
+Roberts, C. J., delivered the opinion of the Court.
+`;
+  const splitHolding = extractHolding(splitWord);
+  assert.match(splitHolding.holdingLead, /congressional appointees/);
+  assert.doesNotMatch(splitHolding.holding, /Cite as|Syllabus/);
+
+  const perCuriamHead = `
+Held: The panel's decision neither was contrary to nor involved an unreasonable applica-
+Per Curiam
+tion of clearly established federal law. The court of appeals is reversed.
+`;
+  const headHolding = extractHolding(perCuriamHead);
+  assert.match(headHolding.holdingLead, /unreasonable application of clearly established federal law/);
+  assert.doesNotMatch(headHolding.holding, /Per Curiam/);
+});
+
+test("dropped ligature letters are restored only when one dictionary word fits", () => {
+  assert.equal(repairLigatureToken("offcial").text, "official");
+  assert.equal(repairLigatureToken("fnding").text, "finding");
+  assert.equal(repairLigatureToken("affrmed").text, "affirmed");
+  assert.equal(repairLigatureToken("Offcial").text, "Official");
+  assert.equal(repairLigatureToken("fled").text, "fled");
+  assert.equal(repairLigatureToken("fling").text, "fling");
+  assert.equal(repairLigatureToken("Jackson").text, "Jackson");
+  assert.equal(repairLigatureToken("court").text, "court");
+  assert.equal(repairLigatureToken("Ames").text, "Ames");
+  assert.equal(repairLigatureToken("Fred").text, "Fred");
+  assert.equal(repairLigatureToken("Sherman").text, "Sherman");
+  assert.equal(repairLigatureToken("Strang").text, "Strang");
+  assert.equal(repairLigatureToken("Conner").text, "Conner");
+});
+
+test("fled becomes filed only in a filing context", () => {
+  assert.equal(
+    restoreFiledInContext("Sotomayor, J., fled a dissenting opinion."),
+    "Sotomayor, J., filed a dissenting opinion.",
+  );
+  assert.equal(
+    restoreFiledInContext("Thomas and Gorsuch, JJ., fled a concurring opinion."),
+    "Thomas and Gorsuch, JJ., filed a concurring opinion.",
+  );
+  assert.equal(
+    restoreFiledInContext("Roberts, C. J., fled an opinion of the Court."),
+    "Roberts, C. J., filed an opinion of the Court.",
+  );
+  assert.equal(
+    restoreFiledInContext("The candidates fled a petition and later fled suit."),
+    "The candidates filed a petition and later filed suit.",
+  );
+  assert.equal(
+    restoreFiledInContext("Prosecutors fled charges the next day."),
+    "Prosecutors filed charges the next day.",
+  );
+  assert.equal(
+    restoreFiledInContext("The family fled the country before dawn."),
+    "The family fled the country before dawn.",
+  );
+  assert.equal(
+    restoreFiledInContext("The defendant fled the country."),
+    "The defendant fled the country.",
+  );
+  assert.equal(
+    restoreFiledInContext("He fled after the officers arrived."),
+    "He fled after the officers arrived.",
+  );
+  assert.equal(
+    restoreFiledInContext("The complaint is fled within six years, and a notice fled after the deadline is late."),
+    "The complaint is filed within six years, and a notice filed after the deadline is late.",
+  );
+  assert.equal(
+    restoreFiledInContext("A case originally fled in federal court, the fled action, and a first-fled petition."),
+    "A case originally filed in federal court, the filed action, and a first-filed petition.",
+  );
+  assert.equal(
+    restoreFiledInContext("Alabama then fled its second appeal."),
+    "Alabama then filed its second appeal.",
+  );
 });
 
 test("a syllabus author who disagrees with the opinion list is not confirmed", () => {

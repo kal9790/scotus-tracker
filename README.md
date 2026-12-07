@@ -85,10 +85,14 @@ The program turns that sentence into a lineup. It does not invent votes.
 - If the sentence is too tangled to read safely, the case is marked “Lineup not confirmed,” and the sentence is still shown so you can read it yourself.
 - Stats use only argued cases with a complete lineup.
 
-A justice who concurs only in the judgment is counted with the Court’s result. A justice who both concurs and dissents is not forced into a 6–3. The stats page says this in plain language too.
+A justice who concurs, or who concurs only in the judgment, is counted with the Court’s result and shown in the majority. The portrait is marked so you can tell that vote from a justice who simply joined the opinion. A justice who dissents only in part stays with the dissent, also marked. A justice who both concurs and dissents is not forced into a 6–3. The stats page says this in plain language too.
+
+Running headers from the PDF, such as “Cite as,” “Syllabus,” “Opinion of the Court,” and “OCTOBER TERM,” are left out of the quoted sentence. A word broken with a hyphen at the end of a line is joined back together. The Court’s PDFs draw fi, fl, ff, ffi, and ffl as ligatures and then omit those letters from the text layer. When the broken token is not already an English word, and exactly one missing i or l after an f makes a dictionary word, that word is restored. “fled” is a real word, so it stays unless the context is a filing: a justice’s designation, a paper such as an opinion or a petition, a passive or participial “was fled” or “still fled”, “the fled”, a hyphenated “-fled”, or a noun then “fled in” or “fled after”. “The defendant fled the country” is left as printed.
+
+The case page also quotes the syllabus “Held:” section when the PDF has one. That text is copied, not rewritten. The first sentence is shown first, and the rest of the Held section opens under “Show full holding.” A per curiam or order with no Held section says that no syllabus holding is available. The program does not invent one.
 
 ## Publishing later
 
 `DATA_LICENSES.md` is the list to read before you put the site on the public internet or charge for it. The short version: stay with the Court’s own PDFs. Do not paste in Oyez summaries or Supreme Court Database spreadsheets. Those sources do not allow commercial use.
 
-The code in this folder is MIT-licensed (`LICENSE`). That license does not cover the Court’s opinions. The opinions are U.S. government works, which is a different and more generous rule, explained in `DATA_LICENSES.md`.
+The code in this folder is MIT-licensed (`LICENSE`). That license does not cover the Court’s opinions or the justice portraits. The opinions are U.S. government works. The portraits are official photographs by Supreme Court staff, public domain, and stored as small images in `public/justices/`. Credits and the file-page links are in `DATA_LICENSES.md` and on the Sources & credits page.

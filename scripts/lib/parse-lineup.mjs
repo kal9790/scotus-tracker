@@ -11,6 +11,7 @@
 // the case is marked so the site can say so.
 
 import { JUSTICES, justiceByLastName } from "../../src/lib/justices.mjs";
+import { repairLigatures, restoreFiledInContext } from "./ligatures.mjs";
 
 const LAST_NAMES = JUSTICES.map((justice) => justice.lastName).join("|");
 const NAME_RE = new RegExp(`\\b(${LAST_NAMES})\\b`, "g");
@@ -34,10 +35,136 @@ export function normalizeOpinionText(text) {
   let cleaned = String(text).replace(/\u00ad/g, "");
   cleaned = cleaned.replace(/ﬁ/g, "fi").replace(/ﬂ/g, "fl");
   // Slip PDFs often break a word with a hyphen at the end of a line.
-  cleaned = cleaned.replace(/([A-Za-z])-\n\s*([A-Za-z])/g, "$1$2");
+  // Do this before the general join, or "applica-\nPer Curiam\ntion" becomes "applicPer".
+  cleaned = cleaned.replace(/([A-Za-z]{2,})-\s*(?:\r?\n\s*)?Per Curiam\s*(?:\r?\n\s*)?([a-z]{2,})/g, "$1$2");
+  cleaned = cleaned.replace(/([A-Za-z])-\r?\n\s*([A-Za-z])/g, "$1$2");
   cleaned = cleaned.replace(/Page\s+Proof\s+Pending\s+Publication/gi, " ");
   cleaned = cleaned.replace(/\s+/g, " ").trim();
-  return repairJusticeBreaks(cleaned);
+  // Running heads sit in the middle of the lineup once line breaks are gone:
+  // "Cite as", "Syllabus", "Opinion of the Court", a page's case name.
+  return stripRunningHeads(repairJusticeBreaks(cleaned));
+}
+
+// Slip opinions repeat a header and footer on every page. After the line
+// breaks are flattened, that text lands inside the quoted syllabus.
+// Only the running head is removed. "the opinion of the Court" stays.
+const CITE_AS = String.raw`Cite as:\s*\d+\s+U\.\s*S\.\s+(?:_+\s*)?\d*\s*\(\d{4}\)(?:\s+\d+)?`;
+
+// A running head sometimes lands in the middle of a word, with no space:
+// "congresCite as: 609 U. S. 422 (2026) 425 sional".
+function removeHead(text, pattern, flags = "g") {
+  const glued = new RegExp(`([a-z]{2,})(?:${pattern})\\s*([a-z]{2,})`, flags);
+  let result = text.replace(glued, "$1$2");
+  const spaced = new RegExp(`(?:^|\\s)\\d{0,3}\\s*(?:${pattern})`, flags);
+  result = result.replace(spaced, " ");
+  return result;
+}
+
+function stripRunningHeads(text) {
+  let result = text;
+  result = result.replace(/_{2,}/g, " ");
+  result = removeHead(result, CITE_AS, "gi");
+  result = removeHead(result, String.raw`Opinion of the Court`);
+  result = removeHead(result, String.raw`OCTOBER TERM,?\s*\d{4}`);
+  result = removeHead(result, String.raw`Syllabus`);
+  result = result.replace(/\bSUPREME COURT OF THE UNITED STATES\b/g, " ");
+  result = result.replace(/\bNOTICE:\s*/g, " ");
+  result = result.replace(/\s+Per Curiam\b/g, " ");
+  result = result.replace(/\bON (?:APPLICATION|WRIT|PETITION|APPEAL)\b(?:\s+[A-Z][A-Z]+)*/g, " ");
+  result = result.replace(/\bNo\.\s+\d+[A-Za-z]*\d*\b/g, " ");
+  result = result.replace(
+    /\[(?:January|February|March|April|May|June|July|August|September|October|November|December)\s+\d{1,2},\s+\d{4}\]/g,
+    " ",
+  );
+  result = stripCaptions(result);
+  result = result.replace(/\s+/g, " ").trim();
+  return restoreFiledInContext(repairLigatures(result));
+}
+
+// Running captions look like "586 COX COMMUNICATIONS, INC. v. SONY MUSIC
+// ENTERTAINMENT". This walks out from each "v." instead of using a regex
+// that can choke on a long opinion.
+function stripCaptions(text) {
+  const isWord = (token) => /^(?:[A-Z]{2,}[A-Z0-9&'’./-]*|[A-Z]\.)$/.test(token);
+  let out = "";
+  let i = 0;
+  while (i < text.length) {
+    const v = text.indexOf(" v. ", i);
+    if (v < 0) {
+      out += text.slice(i);
+      break;
+    }
+    let start = v;
+    let left = 0;
+    let p = v;
+    while (left < 16 && v - p < 180) {
+      let q = p - 1;
+      while (q >= i && text[q] === " ") q -= 1;
+      if (q < i) break;
+      const tokenEnd = q + 1;
+      while (q >= i && /[A-Z0-9&'’./,-]/.test(text[q])) q -= 1;
+      const token = text.slice(q + 1, tokenEnd).replace(/,+$/, "");
+      if (/^\d{1,4}$/.test(token)) {
+        start = q + 1;
+        p = q + 1;
+        continue;
+      }
+      if (!isWord(token)) break;
+      start = q + 1;
+      p = q + 1;
+      left += 1;
+    }
+    let end = v + 4;
+    let right = 0;
+    let r = v + 4;
+    while (right < 14 && r - v < 160) {
+      while (r < text.length && text[r] === " ") r += 1;
+      const tokenStart = r;
+      while (r < text.length && /[A-Z0-9&'’./,-]/.test(text[r])) r += 1;
+      if (r === tokenStart) break;
+      const token = text.slice(tokenStart, r).replace(/,+$/, "");
+      if (!isWord(token)) break;
+      end = r;
+      right += 1;
+    }
+    if (left >= 1 && right >= 1) {
+      out += `${text.slice(i, start)} `;
+      i = end;
+    } else {
+      out += text.slice(i, v + 4);
+      i = v + 4;
+    }
+  }
+  return out;
+}
+
+// Drop a counsel name or a stray initial that survived after the vote sentences.
+function trimLineupNoise(text) {
+  let result = stripRunningHeads(text);
+  result = result.replace(/,?\s+\d+\s+U\.\s*S\.\s+\d+,?\s*$/i, "");
+  // "post, p. 165 Lisa S." — a counsel name stuck to the page pin, with no period between them.
+  result = result.replace(/(\d)\s+(?:[A-Z](?:\.|[a-z]+(?:-[A-Z][a-z]+)?))(?:\s+[A-Z](?:\.|[a-z]+(?:-[A-Z][a-z]+)?)){0,5}\.?\s*$/, "$1.");
+  for (let pass = 0; pass < 8; pass += 1) {
+    const match = result.match(/^(.*\.)\s+(\S[\s\S]*)$/);
+    if (!match || !isNoiseTail(match[2])) break;
+    result = match[1].trim();
+  }
+  return result.replace(/\s+/g, " ").trim();
+}
+
+function isNoiseTail(tail) {
+  const trimmed = tail.trim().replace(/[.,\s]+$/, "");
+  if (!trimmed) return false;
+  if (/\breargued\b|\bargued the cause\b|\bon the briefs\b/i.test(trimmed)) return true;
+  if (/\b(delivered|announced|filed|joined|took|concurr|dissent)\b/i.test(trimmed)) return false;
+  if (/^\d+$/.test(trimmed)) return false;
+  if (/^[A-Z]$/.test(trimmed)) return true;
+  if (/^v\.?$/i.test(trimmed)) return true;
+  if (/^Counsel\b/i.test(trimmed)) return true;
+  if (/\bby appointment of the Court\b/i.test(trimmed)) return true;
+  // "Henry C. Whitaker, Solicitor General of Florida", "Tobias S. Loss-Eaton".
+  const name = "(?:[A-Z][a-z]+(?:-[A-Z][a-z]+)?|[A-Z]\\.?|Solicitor|General|of|and|,)";
+  return new RegExp(`^(?:${name}|\\s)+$`).test(trimmed);
 }
 
 // "JACK- SON" and "Jack- 179 Cite as: … Syllabus son" are the same name
@@ -137,9 +264,10 @@ function leadsIn(sentence) {
   return namesIn(fragment);
 }
 
-// pdftotext sometimes drops the "fi" ligature, so "filed" arrives as "fled".
+// The vote sentence is already passed through restoreFiledInContext. This
+// only repeats that context rule, so a genuine "fled" inside the chunk stays.
 function restoreFiled(chunk) {
-  return chunk.replace(/\bfled\b/g, "filed");
+  return restoreFiledInContext(chunk);
 }
 
 function extractLineupChunk(flat) {
@@ -155,8 +283,16 @@ function extractLineupChunk(flat) {
     rest.search(/\bJUSTICE\s+[A-Z]+\s+(?:delivered|announced)\b/),
     rest.search(/\bJustice\s+[A-Z][a-z]+\s+(?:delivered|announced)\b/),
   ].filter((index) => index > 40);
-  const cut = stops.length ? Math.min(...stops) : 1600;
-  return restoreFiled(rest.slice(0, cut)).trim();
+  const stopsAlso = [
+    rest.search(/\bCounsel\b/),
+    rest.search(/\bSolicitor General\b/),
+    rest.search(/\b(?:re)?argued\b/i),
+    rest.search(/\bSUPREME COURT OF THE UNITED STATES\b/),
+    rest.search(/\bON APPLICATION\b/),
+    rest.search(/\bNOTICE:\b/),
+  ].filter((index) => index > 40);
+  const end = [...stops, ...stopsAlso].length ? Math.min(...stops, ...stopsAlso) : 1600;
+  return trimLineupNoise(restoreFiled(rest.slice(0, end)).trim());
 }
 
 function splitSentences(chunk) {
@@ -469,4 +605,63 @@ export function parseLineup(rawText, options = {}) {
     recusalCount,
     justices,
   };
+}
+
+const HOLDING_ABBREV = new Set([
+  "pp", "id", "no", "jr", "mr", "ms", "mrs", "dr", "vs", "v",
+  "art", "cl", "cf", "co", "inc", "corp", "dept", "ltd", "cir",
+  "supp", "ct", "ed", "al", "viz", "stat", "app", "sess", "cong",
+  "rev", "op", "gen", "fig", "vol", "nos", "ch", "pt", "par", "seq",
+]);
+
+// The first period that ends the opening holding sentence. "U. S." and
+// "Pp." are not that period. A period after a real word, followed by a
+// new sentence, is.
+function coreHoldingEnd(text) {
+  for (let index = 0; index < text.length; index += 1) {
+    if (text[index] !== ".") continue;
+    let cursor = index - 1;
+    while (cursor >= 0 && /[A-Za-z]/.test(text[cursor])) cursor -= 1;
+    const word = text.slice(cursor + 1, index);
+    if (word.length === 1) continue;
+    if (HOLDING_ABBREV.has(word.toLowerCase())) continue;
+    const after = text.slice(index + 1);
+    if (after.trim() === "") return index + 1;
+    if (!word) {
+      const look = text.slice(Math.max(0, index - 28), index);
+      if (/Pp?\.\s*[\d–-]+$/i.test(look) || /\d[–-]\d+$/.test(look)) continue;
+      // "1. The Court ..." is a numbered point in the syllabus, not a sentence end.
+      if (/(?:^|\s)\d{1,2}$/.test(look) && /^\s+[A-Z“"]/.test(after)) continue;
+    }
+    if (/^\s+(?:[A-Z“"‘(]|\([a-z0-9]+\))/.test(after)) return index + 1;
+  }
+  return text.length;
+}
+
+/**
+ * The syllabus "Held:" passage, copied out. Null when the syllabus has
+ * no Held section. Nothing is paraphrased.
+ * @returns {{ holding: string, holdingLead: string } | null}
+ */
+export function extractHolding(rawText) {
+  const flat = normalizeOpinionText(rawText);
+  const marker = /(?:^|\s)Held:\s*/.exec(flat);
+  if (!marker) return null;
+  const rest = flat.slice(marker.index + marker[0].length).trim();
+  if (!rest) return null;
+  const stops = [
+    rest.search(/[A-Z][A-Za-z]+,\s+(?:J\.|C\.\s*J\.),\s+(?:delivered|announced|filed)\b/),
+    rest.search(/\bJUSTICE\s+[A-Z]{3,}\s+(?:delivered|announced)\b/),
+    rest.search(/\bJustice\s+[A-Z][a-z]+\s+(?:delivered|announced)\b/),
+    rest.search(/\bthe syllabus constitutes no part of the opinion\b/i),
+    rest.search(/\bPer Curiam\.\s/),
+    rest.search(/\b(?:re)?argued the cause\b/i),
+  ].filter((index) => index > 40);
+  const cut = stops.length ? Math.min(...stops) : Math.min(rest.length, 20000);
+  const holding = rest.slice(0, cut).replace(/\s+/g, " ").trim();
+  if (holding.length < 20) return null;
+  const leadEnd = coreHoldingEnd(holding);
+  const holdingLead = holding.slice(0, leadEnd).trim();
+  if (!holdingLead) return null;
+  return { holding, holdingLead };
 }

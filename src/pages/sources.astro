@@ -1,12 +1,13 @@
 ---
 import Base from "../layouts/Base.astro";
 import meta from "../data/meta.json";
+import { PORTRAITS } from "../lib/portraits.mjs";
 ---
 <Base current="sources" title="Sources and credits">
   <h1>Sources and credits</h1>
   <p class="lede">
-    This site uses the Supreme Court’s own opinion lists and opinion PDFs.
-    It does not copy case summaries, logos, or pictures from other websites.
+    This site uses the Supreme Court’s own opinion lists and opinion PDFs, plus official portraits of the justices.
+    It does not copy case summaries or logos from other websites.
     The longer notes, including what would block a paid version of the site, are in the file <code>DATA_LICENSES.md</code> in the project.
   </p>
 
@@ -16,7 +17,8 @@ import meta from "../data/meta.json";
     for October Terms {meta.terms.join(", ")}. The list was last read on {meta.retrieved}.
     For each opinion the site keeps the case name, docket number, decision date, U.S. Reports citation,
     the author mark printed on the Court’s list, and a link to the official PDF.
-    When the syllabus prints a vote lineup, that one sentence is copied onto the case page and turned into the boxes of justices.
+    When the syllabus prints a vote lineup, that one sentence is copied onto the case page and shown as a compact lineup.
+    When the syllabus prints a “Held:” section, that passage is copied onto the case page as the holding. It is not rewritten.
   </p>
   <p>
     Opinions of the Court, including the syllabus prepared for readers, are works of the United States government.
@@ -31,6 +33,23 @@ import meta from "../data/meta.json";
   <p>
     The Court’s website design is not copied. The type on this site is the font already on your computer.
   </p>
+
+  <h2>Justice portraits</h2>
+  <p>
+    The circular photographs are official portraits by photographers for the Supreme Court, from the Collection of the Supreme Court of the United States.
+    Each file was taken from Wikimedia Commons and checked on its own file page. The license on every file below is a public-domain U.S. government work.
+    The small images in this project are resized copies. The site does not hotlink to Wikimedia.
+    These photographs are not covered by the MIT license that applies to the code.
+  </p>
+  <ul>
+    {PORTRAITS.map((portrait) => (
+      <li>
+        <a href={portrait.sourcePage}>{portrait.lastName}</a>
+        {" — "}
+        {portrait.credit}. {portrait.license}.
+      </li>
+    ))}
+  </ul>
 
   <h2>What is not used</h2>
   <ul>
@@ -56,8 +75,8 @@ import meta from "../data/meta.json";
   <h2>How a number on the stats page is counted</h2>
   <ul>
     <li>Only argued cases with a complete syllabus lineup are counted.</li>
-    <li>Justices who joined the opinion, wrote it, concurred, or concurred only in the judgment are “with the Court’s judgment.”</li>
-    <li>Justices who wrote or joined a dissent are not.</li>
+    <li>Justices who joined the opinion, wrote it, concurred, or concurred only in the judgment are in the majority. They agreed with the disposition. A concurrence in the judgment is marked on the case page and still counts in the tally.</li>
+    <li>Justices who wrote or joined a dissent are not. A dissent “in part” stays with the dissent and is marked.</li>
     <li>“Joined in part” still counts on the side of the opinion they joined. The case page says so.</li>
     <li>A justice who concurred in part and dissented in part has no single side. That case is divided, and it has no split such as 6–3.</li>
     <li>Agreement between two justices ignores a case when either of them has no clean side.</li>
@@ -67,7 +86,7 @@ import meta from "../data/meta.json";
   <h2>Check the work</h2>
   <p>
     Each case page links to the official PDF and, when the syllabus had a lineup, quotes the sentence the program read.
-    If that sentence and the colored boxes disagree, believe the PDF.
+    If that sentence and the lineup disagree, believe the PDF.
     Opinions can be corrected before the bound U.S. Reports volume is published.
   </p>
 </Base>
