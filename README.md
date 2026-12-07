@@ -39,7 +39,7 @@ The Court posts new slip opinions on [supremecourt.gov](https://www.supremecourt
 npm run refresh
 ```
 
-That script reads the Court’s opinion list for each term in `scripts/refresh-data.mjs` (the `TERMS` list near the top), downloads any PDFs it does not already have, and rewrites `src/data/cases.json`. Then run `npm run dev` again.
+That script reads the Court’s opinion list for each term in `scripts/refresh-data.mjs` (the `TERMS` list near the top), downloads any PDFs it does not already have, and rewrites `src/data/cases.json`. It also reads the current term’s argument calendars from the Court’s calendars-and-lists page and rewrites `src/data/pending.json`. Then run `npm run dev` again.
 
 To follow a new October Term, add its year to `TERMS` and refresh. October Term 2026 is the term that began in October 2026, even though many of its opinions will be dated 2027.
 
@@ -63,11 +63,13 @@ If you want to learn the project, go in this order. You can ignore the rest unti
 ## How the pieces fit
 
 ```
-scripts/refresh-data.mjs   downloads the Court's lists and PDFs
+scripts/refresh-data.mjs   downloads the Court's lists, PDFs, and argument calendars
 scripts/lib/parse-lineup.mjs   reads the vote sentence in a syllabus
-src/data/cases.json        the result, which the site displays
+scripts/lib/pending.mjs    reads argument calendars into pending cases
+src/data/cases.json        opinions, which the site displays
+src/data/pending.json      argued cases with no opinion yet
 src/pages/                 one file per page of the site
-src/lib/stats.mjs          the math for the charts
+src/lib/stats.mjs          the math for the charts and the agreement matrix
 src/layouts/Base.astro     the header and footer shared by every page
 ```
 

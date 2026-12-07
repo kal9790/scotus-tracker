@@ -14,6 +14,15 @@ The short version: the site uses Supreme Court slip opinions and official justic
 - Opinion lists: <https://www.supremecourt.gov/opinions/slipopinion/> (terms 22, 23, 24, 25, and 26)
 - The opinion PDFs linked from those lists
 - Docket pages such as <https://www.supremecourt.gov/docket/docketfiles/html/public/24-43.html>
+- Argument calendars linked from <https://www.supremecourt.gov/oral_arguments/calendarsandlists.aspx>, checked December 7, 2026. The current term’s monthly PDFs are named like `MonthlyArgumentCalOctober2026.pdf` under `/oral_arguments/argument_calendars/`.
+
+What is stored in `src/data/pending.json`, from those argument calendars only:
+
+- case name and docket number, as printed on the calendar
+- argument date and the sitting (“Session beginning …”)
+- the date the calendars were read
+
+A case argued on or before that date, whose docket is not yet on the slip-opinion list, is pending. Later argument dates are kept as not-yet-argued. When the docket appears on the opinion list, it leaves the pending list.
 
 What is stored in `src/data/cases.json`:
 

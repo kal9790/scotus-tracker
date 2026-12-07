@@ -4,6 +4,7 @@
 import Base from "../layouts/Base.astro";
 import cases from "../data/cases.json";
 import meta from "../data/meta.json";
+import pending from "../data/pending.json";
 import { authorBlurb, formatDate, formatSplit, kindLabel, termLabel, voteSummary } from "../lib/format.mjs";
 import { JUSTICES } from "../lib/justices.mjs";
 import { termsIn } from "../lib/stats.mjs";
@@ -25,6 +26,12 @@ const latestCases = cases.filter((item) => item.term === latest);
     {termLabel(latest)} has {latestCases.length} {latestCases.length === 1 ? "entry" : "entries"} on the Court’s list
     as of {formatDate(meta.retrieved)}. The list was read from supremecourt.gov on that date.
   </p>
+  {pending.pending.length > 0 && (
+    <p class="callout">
+      <a href="/pending">{pending.pending.length} {pending.pending.length === 1 ? "case" : "cases"} pending</a>
+      {" "}in {termLabel(pending.term)}, argued and not yet decided, as of {formatDate(pending.retrieved)}.
+    </p>
+  )}
 
   <form id="filters" class="filters">
     <label>

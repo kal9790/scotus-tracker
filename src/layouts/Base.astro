@@ -25,6 +25,7 @@ const fullTitle = title ? `${title} · October Term` : "October Term";
         </div>
         <nav aria-label="Main">
           <a href="/" aria-current={current === "decisions" ? "page" : undefined}>Decisions</a>
+          <a href="/pending" aria-current={current === "pending" ? "page" : undefined}>Pending</a>
           <a href="/stats" aria-current={current === "stats" ? "page" : undefined}>Stats</a>
           <a href="/stats/agreement" aria-current={current === "agreement" ? "page" : undefined}>Agreement</a>
           <a href="/sources" aria-current={current === "sources" ? "page" : undefined}>Sources & credits</a>
@@ -41,7 +42,7 @@ const fullTitle = title ? `${title} · October Term` : "October Term";
       <div class="wrap">
         <p>
           October Term is an independent reading aid. It is not the Supreme Court, and it is not legal advice.
-          Opinion lists and lineup sentences come from the Court’s own slip opinions.
+          Opinion lists, lineup sentences, and argument dates come from the Court’s own site.
           <a href="/sources">Sources and credits</a>.
         </p>
       </div>

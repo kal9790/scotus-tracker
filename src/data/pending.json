@@ -1,0 +1,205 @@
+{
+  "retrieved": "2026-12-07",
+  "term": 2026,
+  "source": "https://www.supremecourt.gov/oral_arguments/calendarsandlists.aspx",
+  "calendars": [
+    "https://www.supremecourt.gov/oral_arguments/argument_calendars/MonthlyArgumentCalOctober2026.pdf",
+    "https://www.supremecourt.gov/oral_arguments/argument_calendars/MonthlyArgumentCalNovember2026.pdf",
+    "https://www.supremecourt.gov/oral_arguments/argument_calendars/MonthlyArgumentCalDecember2026.pdf",
+    "https://www.supremecourt.gov/oral_arguments/argument_calendars/MonthlyArgumentCalJanuary2027.pdf"
+  ],
+  "pending": [
+    {
+      "docket": "25-735",
+      "name": "Johnson v. United States Congress",
+      "argued": "2026-10-05",
+      "sitting": "Session beginning October 5, 2026",
+      "daysPending": 63
+    },
+    {
+      "docket": "25-170",
+      "name": "Suncor Energy (U.S.A.) Inc. v. Commissioners of Boulder County",
+      "argued": "2026-10-05",
+      "sitting": "Session beginning October 5, 2026",
+      "daysPending": 63
+    },
+    {
+      "docket": "25-498",
+      "name": "Anderson v. Intel Corp. Investment Policy Committee",
+      "argued": "2026-10-06",
+      "sitting": "Session beginning October 5, 2026",
+      "daysPending": 62
+    },
+    {
+      "docket": "25-579",
+      "name": "Department of Air Force v. Prutehi Guahan",
+      "argued": "2026-10-07",
+      "sitting": "Session beginning October 5, 2026",
+      "daysPending": 61
+    },
+    {
+      "docket": "25-5343",
+      "name": "Beaird v. United States",
+      "argued": "2026-10-13",
+      "sitting": "Session beginning October 5, 2026",
+      "daysPending": 55
+    },
+    {
+      "docket": "25-459",
+      "name": "Salazar v. Paramount Global",
+      "argued": "2026-10-14",
+      "sitting": "Session beginning October 5, 2026",
+      "daysPending": 54
+    },
+    {
+      "docket": "25-5930",
+      "name": "Maxwell v. Dinis",
+      "argued": "2026-11-02",
+      "sitting": "Session beginning November 2, 2026",
+      "daysPending": 35
+    },
+    {
+      "docket": "25-352",
+      "name": "Younge v. Fulton Judicial Circuit Dist. Attorney’s Office",
+      "argued": "2026-11-02",
+      "sitting": "Session beginning November 2, 2026",
+      "daysPending": 35
+    },
+    {
+      "docket": "25-581",
+      "name": "St. Mary Catholic Parish v. Roy",
+      "argued": "2026-11-03",
+      "sitting": "Session beginning November 2, 2026",
+      "daysPending": 34
+    },
+    {
+      "docket": "25-1003",
+      "name": "Guerrero v. Johnson",
+      "argued": "2026-11-04",
+      "sitting": "Session beginning November 2, 2026",
+      "daysPending": 33
+    },
+    {
+      "docket": "25-159",
+      "name": "Hoffmann v. WBI Energy Transmission, Inc.",
+      "argued": "2026-11-09",
+      "sitting": "Session beginning November 2, 2026",
+      "daysPending": 28
+    },
+    {
+      "docket": "25-417",
+      "name": "Nielsen v. Watanabe",
+      "argued": "2026-11-09",
+      "sitting": "Session beginning November 2, 2026",
+      "daysPending": 28
+    },
+    {
+      "docket": "25-966",
+      "name": "Department of Labor v. Sun Valley Orchards, LLC",
+      "argued": "2026-11-10",
+      "sitting": "Session beginning November 2, 2026",
+      "daysPending": 27
+    },
+    {
+      "docket": "25-183",
+      "name": "Crowther v. Board of Regents of Univ. System of Georgia",
+      "argued": "2026-11-30",
+      "sitting": "Session beginning November 30, 2026",
+      "daysPending": 7
+    },
+    {
+      "docket": "25-842",
+      "name": "Wassily v. Blanche, Att’y Gen.",
+      "argued": "2026-11-30",
+      "sitting": "Session beginning November 30, 2026",
+      "daysPending": 7
+    },
+    {
+      "docket": "25-246",
+      "name": "Jouppi v. Alaska",
+      "argued": "2026-12-01",
+      "sitting": "Session beginning November 30, 2026",
+      "daysPending": 6
+    },
+    {
+      "docket": "25-566",
+      "name": "Grant v. Higgins",
+      "argued": "2026-12-02",
+      "sitting": "Session beginning November 30, 2026",
+      "daysPending": 5,
+      "note": "Consolidated for argument"
+    },
+    {
+      "docket": "25-238",
+      "name": "Khaya v. Cook County",
+      "argued": "2026-12-02",
+      "sitting": "Session beginning November 30, 2026",
+      "daysPending": 5,
+      "note": "Consolidated for argument"
+    },
+    {
+      "docket": "25-840",
+      "name": "International Partners for Ethical Care, Inc. v. Ferguson",
+      "argued": "2026-12-07",
+      "sitting": "Session beginning November 30, 2026",
+      "daysPending": 0
+    }
+  ],
+  "upcoming": [
+    {
+      "docket": "25-1017",
+      "name": "Republican National Committee v. Mi Familia Vota",
+      "argued": "2026-12-08",
+      "sitting": "Session beginning November 30, 2026"
+    },
+    {
+      "docket": "26-426",
+      "name": "Dept. of Homeland Security v. D. V. D.",
+      "argued": "2026-12-09",
+      "sitting": "Session beginning November 30, 2026"
+    },
+    {
+      "docket": "25-965",
+      "name": "Grand v. City of University Heights",
+      "argued": "2026-12-09",
+      "sitting": "Session beginning November 30, 2026"
+    },
+    {
+      "docket": "25-1311",
+      "name": "Apple Inc. v. Epic Games, Inc.",
+      "argued": "2027-01-11",
+      "sitting": "Session beginning January 11, 2027"
+    },
+    {
+      "docket": "25-1223",
+      "name": "Montoya Palacios v. Liggins",
+      "argued": "2027-01-11",
+      "sitting": "Session beginning January 11, 2027"
+    },
+    {
+      "docket": "24-1016",
+      "name": "Riseandshine Corp. v. Pepsico, Inc.",
+      "argued": "2027-01-12",
+      "sitting": "Session beginning January 11, 2027"
+    },
+    {
+      "docket": "25-6623",
+      "name": "Kian v. Florida",
+      "argued": "2027-01-13",
+      "sitting": "Session beginning January 11, 2027"
+    },
+    {
+      "docket": "25-1349",
+      "name": "Marschner v. Marschner",
+      "argued": "2027-01-19",
+      "sitting": "Session beginning January 11, 2027"
+    },
+    {
+      "docket": "25-1131",
+      "name": "Missionaries of St. John the Baptist, Inc. v. Frederic",
+      "argued": "2027-01-20",
+      "sitting": "Session beginning January 11, 2027"
+    }
+  ],
+  "decided": []
+}

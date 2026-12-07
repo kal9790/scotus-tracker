@@ -1,10 +1,30 @@
 ---
 import Base from "../../layouts/Base.astro";
 import cases from "../../data/cases.json";
-import { agreement, lineupCases } from "../../lib/stats.mjs";
+import { JUSTICES } from "../../lib/justices.mjs";
+import { initialsFor, portraitFor } from "../../lib/portraits.mjs";
+import { agreement, lineupCases, termsIn } from "../../lib/stats.mjs";
+import { termLabel } from "../../lib/format.mjs";
 
-const matrix = agreement(cases);
-const lined = lineupCases(cases).length;
+const terms = [...termsIn(cases)].sort((a, b) => a - b);
+const views = [
+  { id: "all", label: "All terms", cases },
+  ...terms.map((term) => ({
+    id: String(term),
+    label: termLabel(term),
+    cases: cases.filter((item) => item.term === term),
+  })),
+].map((view) => ({
+  ...view,
+  matrix: agreement(view.cases),
+  lined: lineupCases(view.cases).length,
+}));
+
+const justices = JUSTICES.map((justice) => ({
+  ...justice,
+  portrait: portraitFor(justice.lastName),
+  initials: initialsFor(justice.fullName),
+}));
 
 function cellStyle(same, shared) {
   if (!shared) return "background:#f7f4ee;color:#5c6675";
@@ -16,43 +36,115 @@ function cellStyle(same, shared) {
   const color = t > 0.72 ? "#f7f3ea" : "#1c2430";
   return `background:rgb(${red},${green},${blue});color:${color}`;
 }
+
+function phrase(same, shared) {
+  const percent = Math.round((100 * same) / shared);
+  return `${percent}% · ${same} of ${shared} cases`;
+}
 ---
 <Base current="agreement" title="Agreement">
   <h1>Where the justices agreed</h1>
   <p class="lede">
-    Each cell is the share of argued cases in which the two justices took the same side of the judgment.
-    The count underneath is how many cases both of them had a clean side in.
+    For each pair of justices, this is how often they were on the same side of the judgment.
+    A cell reads like 87% · 52 of 60 cases: they agreed in 52 of the 60 cases where both took part.
   </p>
-  <p class="fine">
-    Built from {lined} argued cases with a full lineup. A concurrence, including a concurrence in the judgment, counts as agreement with the majority.
-    A vote both ways, or a justice who did not participate, drops that justice out of that case only.
-    Darker blue means they agreed more often. The percent is what matters; the color is only a guide.
+
+  <form class="filters">
+    <label>
+      Term
+      <select id="agreement-term">
+        {views.map((view) => <option value={view.id}>{view.label}</option>)}
+      </select>
+    </label>
+  </form>
+
+  {views.map((view) => (
+    <section class="agreement-view" data-agreement-term={view.id} hidden={view.id !== "all"}>
+      <p class="count-line">
+        {view.label}: {view.lined} argued {view.lined === 1 ? "case" : "cases"} with a full lineup.
+        Justices are listed by seniority.
+      </p>
+      <div class="scroll">
+        <table class="heat">
+          <caption class="sr-only">
+            Agreement rates for {view.label}. Each cell is the share of cases in which that pair took the same side.
+          </caption>
+          <thead>
+            <tr>
+              <th scope="col"><span class="sr-only">Justice</span></th>
+              {justices.map((justice) => (
+                <th scope="col">
+                  <span class="who col">
+                    {justice.portrait ? (
+                      <img class="face" src={justice.portrait.src} alt="" width="32" height="32" />
+                    ) : (
+                      <span class="initials" aria-hidden="true">{justice.initials}</span>
+                    )}
+                    {justice.lastName}
+                  </span>
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {justices.map((row) => (
+              <tr>
+                <th scope="row">
+                  <span class="who row">
+                    {row.portrait ? (
+                      <img class="face" src={row.portrait.src} alt="" width="32" height="32" />
+                    ) : (
+                      <span class="initials" aria-hidden="true">{row.initials}</span>
+                    )}
+                    {row.lastName}
+                  </span>
+                </th>
+                {justices.map((column) => {
+                  if (row.lastName === column.lastName) {
+                    return <td class="self" aria-label={`${row.lastName} with ${row.lastName}`}>—</td>;
+                  }
+                  const cell = view.matrix.cells[row.lastName][column.lastName];
+                  if (!cell.shared) {
+                    return <td aria-label={`${row.lastName} and ${column.lastName} have no case in common`}>—</td>;
+                  }
+                  const text = phrase(cell.same, cell.shared);
+                  return (
+                    <td style={cellStyle(cell.same, cell.shared)} aria-label={`${row.lastName} and ${column.lastName}: ${text}`}>
+                      <span class="pct">{Math.round((100 * cell.same) / cell.shared)}%</span>
+                      <small>{cell.same} of {cell.shared} cases</small>
+                    </td>
+                  );
+                })}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  ))}
+
+  <h2>How agreement is counted</h2>
+  <p>
+    Two justices agreed when they were on the same side of the disposition. Joining the opinion, writing it,
+    concurring, and concurring only in the judgment all count as the majority. A dissent counts as the other side,
+    including a dissent in part. That is the same rule the case-page lineups use.
   </p>
-  <div class="scroll">
-    <table class="heat">
-      <thead>
-        <tr>
-          <th></th>
-          {matrix.names.map((name) => <th>{name}</th>)}
-        </tr>
-      </thead>
-      <tbody>
-        {matrix.names.map((rowName) => (
-          <tr>
-            <th>{rowName}</th>
-            {matrix.names.map((columnName) => {
-              const cell = matrix.cells[rowName][columnName];
-              const label = cell.shared ? `${Math.round((100 * cell.same) / cell.shared)}%` : "—";
-              return (
-                <td style={cellStyle(cell.same, cell.shared)}>
-                  {label}
-                  <small>{cell.shared ? cell.shared : ""}</small>
-                </td>
-              );
-            })}
-          </tr>
-        ))}
-      </tbody>
-    </table>
-  </div>
+  <p>
+    A case is in the pair’s count only when both justices took one of those sides. A recusal or other non-participation
+    leaves that justice out of the case. A vote the syllabus places on both sides at once is left out too.
+    The percentage is the agreeing cases divided by the cases both of them took part in. The color only restates that percentage.
+    The order is seniority, the same order the case-page lineups use. Each cell is only that pair’s count.
+  </p>
+  <p class="fine">On a small screen, swipe the table sideways. The names on the left stay put.</p>
 </Base>
+
+<script>
+  const select = document.querySelector("#agreement-term");
+  const panels = document.querySelectorAll("[data-agreement-term]");
+  function show(id) {
+    for (const panel of panels) {
+      panel.hidden = panel.getAttribute("data-agreement-term") !== id;
+    }
+  }
+  select?.addEventListener("change", () => show(select.value));
+</script>
