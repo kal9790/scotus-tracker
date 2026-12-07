@@ -34,6 +34,8 @@ What is stored in `src/data/cases.json`:
 
 What is not copied: the Court’s web design, seals, or the full text of opinions. The PDF stays on supremecourt.gov. The reader follows a link.
 
+`src/data/disposition-overrides.json` records a few disposition votes the syllabus sentence does not settle. Each entry cites the slip-opinion PDF it was checked against. The short reason is this project’s note, not a copy of the opinion.
+
 License, as stated in law that covers these documents:
 
 - 17 U.S.C. § 105: “Copyright protection under this title is not available for any work of the United States Government, but the United States Government is not precluded from receiving and holding copyrights transferred to it by assignment, bequest, or otherwise.” <https://www.govinfo.gov/link/uscode/17/105>

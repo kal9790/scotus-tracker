@@ -25,6 +25,19 @@ export function sideOf(role) {
   return "unknown";
 }
 
+// Agreement and majority rates use this, not the opinion-level role.
+// A partial join can stay visible on the case page and still have its own
+// disposition vote. Missing disposition falls back to the role so older
+// records still count.
+export function dispositionSide(vote) {
+  if (!vote) return "unknown";
+  if (vote.disposition === "majority") return "with";
+  if (vote.disposition === "dissent") return "against";
+  if (vote.disposition === "recused") return "out";
+  if (vote.disposition === "no_disposition") return "unknown";
+  return sideOf(vote.role);
+}
+
 export function lineupCases(cases) {
   return cases.filter((item) => item.kind === "merits" && item.voteStatus === "complete" && item.justices);
 }
@@ -82,7 +95,7 @@ export function majorityRates(cases) {
     let withJudgment = 0;
     for (const item of lined) {
       const vote = item.justices.find((row) => row.lastName === justice.lastName);
-      const side = sideOf(vote?.role);
+      const side = dispositionSide(vote);
       if (side !== "with" && side !== "against") continue;
       participated += 1;
       if (side === "with") withJudgment += 1;
@@ -134,7 +147,7 @@ export function agreement(cases) {
   }
   for (const item of lined) {
     const side = {};
-    for (const vote of item.justices) side[vote.lastName] = sideOf(vote.role);
+    for (const vote of item.justices) side[vote.lastName] = dispositionSide(vote);
     for (const a of names) {
       if (side[a] !== "with" && side[a] !== "against") continue;
       for (const b of names) {

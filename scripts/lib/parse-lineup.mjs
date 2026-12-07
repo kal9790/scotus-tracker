@@ -332,11 +332,45 @@ function classify(sentence) {
     const extra = explicitJoinLists(sentence);
     return { kind: "majority", leads, joins: dedupeJoins([...joins, ...extra]) };
   }
-  if (lower.includes("concurr") && lower.includes("dissent")) return { kind: "mixed", leads, joins };
+  if (lower.includes("concurr") && lower.includes("dissent")) {
+    return { kind: "mixed", leads, joins, concursInJudgment: fullConcurrenceInJudgment(lower) };
+  }
   if (/concurr(?:ing|ed) in (?:the )?judgment/.test(lower)) return { kind: "concur_judgment", leads, joins };
   if (lower.includes("dissent")) return { kind: "dissent", leads, joins };
   if (lower.includes("concurr")) return { kind: "concurred", leads, joins };
   return { kind: "unknown", leads: namesIn(sentence), joins };
+}
+
+// "concurring in the judgment and dissenting in part" agrees with the result.
+// "concurring in the judgment in part" does not: only some of the judgment.
+function fullConcurrenceInJudgment(lower) {
+  if (/concurr(?:ing|ed) in the judgment in part\b/.test(lower)) return false;
+  return /concurr(?:ing|ed) in the judgment\b/.test(lower);
+}
+
+export function dispositionOf(role, concursInJudgment = false) {
+  if (role === "recused") return "recused";
+  if (role === "mixed") return concursInJudgment ? "majority" : "no_disposition";
+  // Joining only part of a dissent does not say whether that part
+  // seeks a different judgment. The overrides file fills those in.
+  if (role === "dissent_in_part") return "no_disposition";
+  if (WITH_ROLES.has(role)) return "majority";
+  if (role === "dissent_author" || role === "joined_dissent") return "dissent";
+  return "no_disposition";
+}
+
+export function judgmentSplitFrom(justices) {
+  if (!justices) return null;
+  let majority = 0;
+  let dissent = 0;
+  for (const justice of justices) {
+    if (justice.disposition === "majority") majority += 1;
+    else if (justice.disposition === "dissent") dissent += 1;
+    else if (justice.disposition === "recused") continue;
+    else return null;
+  }
+  if (majority + dissent === 0) return null;
+  return `${majority}-${dissent}`;
 }
 
 function sideOf(role) {
@@ -367,7 +401,11 @@ function mergeRole(previous, next) {
   if (pair.has("dissent_author") && (pair.has("joined_dissent") || pair.has("dissent_in_part"))) {
     return "dissent_author";
   }
-  if (pair.has("joined_dissent") && pair.has("dissent_in_part")) return "dissent_in_part";
+  // A full join of any dissent wins over a partial join of a different
+  // dissent. Monsalvo Velazquez: Kavanaugh joined Thomas only in part
+  // and joined Alito and Barrett in full. The partial join must not
+  // erase the full one.
+  if (pair.has("joined_dissent") && pair.has("dissent_in_part")) return "joined_dissent";
   if (sideOf(previous) !== "unknown" && sideOf(previous) === sideOf(next)) {
     const rank = {
       majority_author: 6,
@@ -455,8 +493,14 @@ export function parseLineup(rawText, options = {}) {
   const sentences = splitSentences(chunk);
   const roles = new Map();
   const wrote = new Set();
+  const concursInJudgment = new Set();
   let unknown = false;
   let currentKind = null;
+
+  function rememberJudgment(names, yes) {
+    if (!yes) return;
+    for (const name of names) concursInJudgment.add(name);
+  }
 
   for (const sentence of sentences) {
     const classified = classify(sentence);
@@ -486,6 +530,10 @@ export function parseLineup(rawText, options = {}) {
     }
     const leads = classified.leads.filter((name) => justiceByLastName(name));
     const joins = classified.joins.filter((join) => justiceByLastName(join.name) && !leads.includes(join.name));
+    if (classified.kind === "mixed") {
+      rememberJudgment(leads, classified.concursInJudgment);
+      rememberJudgment(joins.map((join) => join.name), classified.concursInJudgment);
+    }
     if (leads.length === 0 && joins.length === 0 && classified.kind !== "unanimous") {
       unknown = true;
       continue;
@@ -552,12 +600,16 @@ export function parseLineup(rawText, options = {}) {
     );
   }
 
-  const justices = JUSTICES.map((justice) => ({
-    lastName: justice.lastName,
-    fullName: justice.fullName,
-    role: roles.get(justice.lastName),
-    wrote: wrote.has(justice.lastName) && roles.get(justice.lastName) !== "joined_majority" && roles.get(justice.lastName) !== "joined_dissent" && roles.get(justice.lastName) !== "joined_judgment" && roles.get(justice.lastName) !== "recused",
-  }));
+  const justices = JUSTICES.map((justice) => {
+    const role = roles.get(justice.lastName);
+    return {
+      lastName: justice.lastName,
+      fullName: justice.fullName,
+      role,
+      wrote: wrote.has(justice.lastName) && role !== "joined_majority" && role !== "joined_dissent" && role !== "joined_judgment" && role !== "recused",
+      disposition: dispositionOf(role, concursInJudgment.has(justice.lastName)),
+    };
+  });
 
   // A joiner who also wrote is already marked wrote. Leads of "joined" roles
   // should not count as authors. Recompute wrote from the sentences more carefully
@@ -578,6 +630,7 @@ export function parseLineup(rawText, options = {}) {
         : null,
       lineupSentence: chunk,
       split: null,
+      judgmentSplit: judgmentSplitFrom(justices),
       unanimous: false,
       recusalCount,
       justices,
@@ -601,6 +654,7 @@ export function parseLineup(rawText, options = {}) {
     note,
     lineupSentence: chunk,
     split,
+    judgmentSplit: null,
     unanimous,
     recusalCount,
     justices,

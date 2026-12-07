@@ -77,8 +77,10 @@ const lined = lineupCases(cases).length;
 
   <h2>How often each justice is with the majority</h2>
   <p class="fine">
-    Share of argued cases, with a clean side, in which the justice was with the Court’s judgment.
-    Recusals and votes both ways are left out of that justice’s denominator.
+    Share of argued cases in which the justice’s disposition vote was with the Court’s judgment.
+    A partial join of the Court’s opinion counts. A concurrence in the judgment counts, even when the justice also dissented in part.
+    A partial join of a dissent counts only when the overrides file records that part as seeking a different judgment.
+    Recusals and votes with no disposition are left out.
   </p>
   <div class="scroll">
     <table>
