@@ -26,6 +26,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
 import { listAuthorLastName } from "../src/lib/justices.mjs";
+import { applyDispositionOverrides } from "./lib/disposition.mjs";
 import { extractHolding, parseLineup } from "./lib/parse-lineup.mjs";
 import { refreshPending } from "./lib/pending.mjs";
 
@@ -263,6 +264,7 @@ async function main() {
       unanimous: parsed?.unanimous ?? null,
       recusalCount: parsed?.recusalCount ?? 0,
       justices: parsed?.justices ?? null,
+      judgmentSplit: parsed?.judgmentSplit ?? null,
     };
   });
 
@@ -278,6 +280,10 @@ async function main() {
   if (carried.length > 0) {
     console.log(`Kept ${carried.length} opinions from terms that could not be refreshed.`);
     cases.push(...carried);
+  }
+
+  for (let index = 0; index < cases.length; index += 1) {
+    cases[index] = applyDispositionOverrides(cases[index]);
   }
 
   cases.sort((a, b) => b.decided.localeCompare(a.decided) || a.name.localeCompare(b.name));

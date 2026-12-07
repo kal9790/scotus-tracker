@@ -4,7 +4,7 @@
 import Base from "../../layouts/Base.astro";
 import Lineup from "../../components/Lineup.astro";
 import cases from "../../data/cases.json";
-import { authorBlurb, docketUrl, formatDate, kindLabel, termLabel, voteSummary } from "../../lib/format.mjs";
+import { authorBlurb, docketUrl, formatDate, formatSplit, kindLabel, termLabel, voteSummary } from "../../lib/format.mjs";
 
 export function getStaticPaths() {
   return cases.map((item) => ({
@@ -26,6 +26,11 @@ const lined = item.voteStatus === "complete" && item.justices;
     {item.citation && <span>{item.citation}</span>}
     <span class="pill quiet">{kindLabel(item.kind)}</span>
     <span class:list={["pill", item.split ? "split" : "warn"]}>{voteSummary(item)}</span>
+    {item.judgmentSplit && (
+      <span class="pill quiet" title="Who agreed with the result. This is not the split of the opinion.">
+        Judgment {formatSplit(item.judgmentSplit)}
+      </span>
+    )}
   </div>
   <p>{authorBlurb(item)}.</p>
 

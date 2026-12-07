@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { repairLigatureToken, restoreFiledInContext } from "./ligatures.mjs";
+import { applyDispositionOverrides } from "./disposition.mjs";
 import { extractHolding, parseLineup } from "./parse-lineup.mjs";
 
 // These strings are the syllabus lineup passages from the official PDFs,
@@ -382,6 +383,71 @@ test("fled becomes filed only in a filing context", () => {
     restoreFiledInContext("Alabama then fled its second appeal."),
     "Alabama then filed its second appeal.",
   );
+});
+
+test("Monsalvo: a full dissent join is not erased by a partial join of another dissent", () => {
+  const text = `
+GORSUCH, J., delivered the opinion of the Court, in which ROBERTS, C. J., and SOTOMAYOR, KAGAN, and JACKSON, JJ., joined. THOMAS, J., filed a dissenting opinion, in which ALITO, J., joined, and in which KAVANAUGH and BARRETT, JJ., joined as to Parts I and II. ALITO, J., and BARRETT, J., filed dissenting opinions, in which KAVANAUGH, J., joined.
+argued the cause
+`;
+  const result = parseLineup(text, { slipAuthorLastName: "Gorsuch" });
+  assert.equal(result.voteStatus, "complete");
+  assert.equal(result.split, "5-4");
+  assert.equal(result.judgmentSplit, null);
+  const role = Object.fromEntries(result.justices.map((justice) => [justice.lastName, justice.role]));
+  const disposition = Object.fromEntries(result.justices.map((justice) => [justice.lastName, justice.disposition]));
+  assert.equal(role.Kavanaugh, "joined_dissent");
+  assert.equal(disposition.Kavanaugh, "dissent");
+  assert.equal(role.Barrett, "dissent_author");
+  assert.equal(role.Alito, "dissent_author");
+  assert.equal(role.Thomas, "dissent_author");
+});
+
+test("a partial join of the Court opinion is a majority disposition", () => {
+  const text = `
+Roberts, C. J., delivered the opinion of the Court, in which Alito, Gorsuch, Kavanaugh, and Barrett, JJ., joined, and in which Thomas, J., joined as to all but Part III–B. Sotomayor, J., filed a dissenting opinion, in which Kagan and Jackson, JJ., joined.
+argued the cause
+`;
+  const result = parseLineup(text, { slipAuthorLastName: "Roberts" });
+  const thomas = result.justices.find((justice) => justice.lastName === "Thomas");
+  assert.equal(thomas.role, "joined_in_part");
+  assert.equal(thomas.disposition, "majority");
+  assert.equal(result.split, "6-3");
+});
+
+test("concurring in the judgment and dissenting in part has no opinion split, and a judgment split", () => {
+  const text = `
+Roberts, C. J., delivered the opinion of the Court, in which Sotomayor, Kagan, Barrett, and Jackson, JJ., joined. Kavanaugh, J., filed an opinion concurring in the judgment and dissenting in part. Thomas, J., filed a dissenting opinion, in which Gorsuch, J., joined. Alito, J., and Gorsuch, J., filed dissenting opinions.
+argued the cause
+`;
+  const result = parseLineup(text, { slipAuthorLastName: "Roberts" });
+  assert.equal(result.split, null);
+  assert.equal(result.judgmentSplit, "6-3");
+  const kavanaugh = result.justices.find((justice) => justice.lastName === "Kavanaugh");
+  assert.equal(kavanaugh.role, "mixed");
+  assert.equal(kavanaugh.disposition, "majority");
+});
+
+test("a partial dissent join has no disposition until an override cites the PDF", () => {
+  const text = `
+Kagan, J., delivered the opinion of the Court, in which Roberts, C. J., and Sotomayor, Kavanaugh, and Jackson, JJ., joined. Gorsuch, J., filed an opinion concurring in the judgment. Alito, J., filed a dissenting opinion, in which Thomas, J., joined as to Part I. Barrett, J., filed a dissenting opinion.
+argued the cause
+`;
+  const parsed = parseLineup(text, { slipAuthorLastName: "Kagan" });
+  const thomas = parsed.justices.find((justice) => justice.lastName === "Thomas");
+  assert.equal(thomas.role, "dissent_in_part");
+  assert.equal(thomas.disposition, "no_disposition");
+  assert.equal(parsed.split, "6-3");
+  const applied = applyDispositionOverrides({
+    term: 2025,
+    docket: "25-112",
+    split: parsed.split,
+    judgmentSplit: parsed.judgmentSplit,
+    justices: parsed.justices,
+  });
+  const corrected = applied.justices.find((justice) => justice.lastName === "Thomas");
+  assert.equal(corrected.role, "dissent_in_part");
+  assert.equal(corrected.disposition, "dissent");
 });
 
 test("a syllabus author who disagrees with the opinion list is not confirmed", () => {

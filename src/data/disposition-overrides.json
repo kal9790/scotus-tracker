@@ -1,0 +1,29 @@
+{
+  "about": "Disposition votes the syllabus lineup does not settle by itself. The parser still records the opinion-level role. Each entry below was checked against the cited slip opinion on December 7, 2026. npm run refresh applies this file after it reads the PDF, so the result does not depend on a second manual edit. A partial join of a dissent that is not listed here stays no_disposition.",
+  "overrides": [
+    {
+      "term": 2025,
+      "docket": "25-112",
+      "justice": "Thomas",
+      "disposition": "dissent",
+      "pdfUrl": "https://www.supremecourt.gov/opinions/25pdf/609us2r64_7mio.pdf",
+      "reason": "Chatrie v. United States. Thomas joined only Part I of Alito's dissent. That part would dismiss the petition or affirm on the good-faith exception, a different disposition from the Court's vacate-and-remand."
+    },
+    {
+      "term": 2025,
+      "docket": "24-5438",
+      "justice": "Barrett",
+      "disposition": "dissent",
+      "pdfUrl": "https://www.supremecourt.gov/opinions/25pdf/607us1r04_n7ip.pdf",
+      "reason": "Bowe v. United States. Barrett joined only Part I of Gorsuch's dissent. Part I says the Court lacks certiorari jurisdiction. The Court reached the merits and vacated and remanded."
+    },
+    {
+      "term": 2023,
+      "docket": "22-6389",
+      "justice": "Gorsuch",
+      "disposition": "dissent",
+      "pdfUrl": "https://www.supremecourt.gov/opinions/23pdf/602us1r25_p86b.pdf",
+      "reason": "Brown v. United States. Gorsuch joined Parts I, II, and III of Jackson's dissent, which reject the Court's ACCA holding. The judgment was affirmed. Part IV, which he did not join, is a further argument about statutory objectives."
+    }
+  ]
+}

@@ -93,10 +93,10 @@ import { PORTRAITS } from "../lib/portraits.mjs";
   <ul>
     <li>Only argued cases with a complete syllabus lineup are counted.</li>
     <li>Justices who joined the opinion, wrote it, concurred, or concurred only in the judgment are in the majority. They agreed with the disposition. A concurrence in the judgment is marked on the case page and still counts in the tally.</li>
-    <li>Justices who wrote or joined a dissent are not. A dissent “in part” stays with the dissent and is marked.</li>
-    <li>“Joined in part” still counts on the side of the opinion they joined. The case page says so.</li>
-    <li>A justice who concurred in part and dissented in part has no single side. That case is divided, and it has no split such as 6–3.</li>
-    <li>Agreement between two justices ignores a case when either of them has no clean side.</li>
+    <li>Justices who wrote or joined a dissent in full are on the other side. If a justice joins any dissent in full, a partial join of a different dissent does not erase that.</li>
+    <li>The case page still marks a partial join. Joining the Court’s opinion except as to one part counts as a majority disposition. Joining only part of a dissent counts in the agreement matrix only when that part was checked against the slip opinion and listed in <code>src/data/disposition-overrides.json</code>.</li>
+    <li>A justice who concurred in part and dissented in part has no single opinion split. If the syllabus says that justice concurred in the judgment, the disposition vote is with the majority, and the page may show a separate judgment split. The opinion split stays blank.</li>
+    <li>Agreement uses those disposition votes. It ignores a case for a pair when either justice has no disposition vote.</li>
     <li>If the syllabus does not list the votes, the case stays out of every chart.</li>
   </ul>
 
