@@ -47,6 +47,10 @@ PDFs are saved under `data/cache/` so the next refresh is faster. That folder is
 
 If the Court’s website refuses a connection, the script keeps the opinions it already had for that term. It will not replace good data with an empty list.
 
+## Lean scores
+
+`src/data/lean.json` is not built by `npm run build` or `npm run refresh`. A separate statistics workflow fits the Split-Vote Lean Score offline and writes that file. When the scores are regenerated, copy the new file into `src/data/lean.json`. The site only reads the JSON. It does not run the model.
+
 ## What to open first
 
 If you want to learn the project, go in this order. You can ignore the rest until you care.
@@ -68,6 +72,7 @@ scripts/lib/parse-lineup.mjs   reads the vote sentence in a syllabus
 scripts/lib/pending.mjs    reads argument calendars into pending cases
 src/data/cases.json        opinions, which the site displays
 src/data/pending.json      argued cases with no opinion yet
+src/data/lean.json         ideological lean scores, copied in from offline
 src/pages/                 one file per page of the site
 src/lib/stats.mjs          the math for the charts and the agreement matrix
 src/layouts/Base.astro     the header and footer shared by every page

@@ -7,6 +7,7 @@ import { PORTRAITS } from "../lib/portraits.mjs";
   <h1>Sources and credits</h1>
   <p class="lede">
     This site uses the Supreme Court’s own opinion lists, opinion PDFs, and argument calendars, plus official portraits of the justices.
+    The lean scores are an original model fit to those opinions.
     It does not copy case summaries or logos from other websites.
     The longer notes, including what would block a paid version of the site, are in the file <code>DATA_LICENSES.md</code> in the project.
   </p>
@@ -26,6 +27,12 @@ import { PORTRAITS } from "../lib/portraits.mjs";
     for the current October Term. Each monthly PDF is a U.S. government work, the same as the slip opinions.
     The site keeps the case name, docket number, argument date, and sitting. It does not copy the calendar’s design.
     A case leaves the pending list when its opinion appears on the slip-opinion list. That list was last read on {meta.retrieved}.
+  </p>
+  <p>
+    The <a href="/stats/lean">ideological lean</a> page reads <code>src/data/lean.json</code>.
+    That file is the Split-Vote Lean Score, fit offline to this site’s own vote records from the Court’s opinions.
+    The build does not run the model. The page cites Martin &amp; Quinn (2002) and the Supreme Court Database (Spaeth et al., Version 2026 Release 01) only as validation comparisons.
+    Neither source’s data is included or republished.
   </p>
   <p>
     Opinions of the Court, including the syllabus prepared for readers, are works of the United States government.
@@ -67,7 +74,10 @@ import { PORTRAITS } from "../lib/portraits.mjs";
     <li>
       The <a href="https://scdb.la.psu.edu/">Supreme Court Database</a> pages that could be read here do not grant commercial use.
       A November 2026 description of the live site reports a CC BY-NC 3.0 US badge, which would block a monetized site.
-      No database file is included.
+      No database file is included. The lean page names it only as a check against the original scores.
+    </li>
+    <li>
+      Martin-Quinn scores are not shipped. The lean page cites Martin &amp; Quinn, “Dynamic Ideal Point Estimation via Markov Chain Monte Carlo for the U.S. Supreme Court, 1953–1999,” Political Analysis 10:134–153 (2002), as the same kind of check.
     </li>
     <li>
       <a href="https://free.law/membership/allowed-api-usage/">CourtListener’s membership API</a> may not power a revenue-positive product.

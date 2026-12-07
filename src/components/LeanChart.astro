@@ -1,0 +1,75 @@
+---
+import { JUSTICES } from "../lib/justices.mjs";
+import { initialsFor, portraitFor } from "../lib/portraits.mjs";
+
+const { rows, domain } = Astro.props;
+const byName = new Map(JUSTICES.map((justice) => [justice.lastName, justice]));
+
+function percent(value) {
+  return ((value - domain.low) / (domain.high - domain.low)) * 100;
+}
+
+function formatScore(value) {
+  const text = Number(value).toFixed(2);
+  if (value > 0) return `+${text}`;
+  return text.replace("-", "−");
+}
+
+const span = domain.high - domain.low;
+const step = span > 6 ? 2 : 1;
+const ticks = [];
+for (let tick = Math.ceil(domain.low / step) * step; tick <= domain.high + 1e-9; tick += step) {
+  ticks.push(Number(tick.toFixed(6)));
+}
+if (!ticks.some((tick) => tick === 0)) ticks.push(0);
+ticks.sort((a, b) => a - b);
+const zero = percent(0);
+---
+<div class="lean-chart">
+  <div class="lean-row lean-axis" aria-hidden="true">
+    <span></span>
+    <div>
+      <div class="lean-track lean-ticks">
+        <span class="lean-zero" style={`left: ${zero}%`}></span>
+        {ticks.map((tick) => (
+          <span class="lean-tick" style={`left: ${percent(tick)}%`}>{tick}</span>
+        ))}
+      </div>
+      <div class="lean-ends">
+        <span>Lower score</span>
+        <span>More conservative outcomes</span>
+      </div>
+    </div>
+  </div>
+  {rows.map((row) => {
+    const justice = byName.get(row.lastName);
+    const portrait = portraitFor(row.lastName);
+    const low = percent(row.ci[0]);
+    const high = percent(row.ci[1]);
+    const score = formatScore(row.score);
+    const interval = `${formatScore(row.ci[0])} to ${formatScore(row.ci[1])}`;
+    const note = row.lowN ? "Fewer than 5 votes." : "";
+    return (
+      <div class:list={["lean-row", { "lean-low": row.lowN }]}>
+        <div class="lean-who">
+          {portrait ? (
+            <img src={portrait.src} alt="" width="30" height="30" />
+          ) : (
+            <span class="initials" aria-hidden="true">{initialsFor(justice?.fullName ?? row.lastName)}</span>
+          )}
+          <span>{row.lastName}</span>
+        </div>
+        <div
+          class="lean-track"
+          role="img"
+          aria-label={`${row.lastName}, ${score}, 95% interval ${interval}${note ? `, ${note}` : ""}`}
+        >
+          <span class="lean-zero" style={`left: ${zero}%`}></span>
+          <span class="lean-whisker" style={`left: ${low}%; width: ${high - low}%`}></span>
+          <span class="lean-dot" style={`left: ${percent(row.score)}%`}></span>
+        </div>
+        <p class="lean-num">{score} <span>({interval})</span>{note && <span class="lean-flag"> {note}</span>}</p>
+      </div>
+    );
+  })}
+</div>
