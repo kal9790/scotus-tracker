@@ -98,18 +98,33 @@ export function repairLigatures(text) {
   });
 }
 
-// "filed" loses its i and lands as the real word "fled". Change it only
-// when a justice's designation comes just before it, or a filing (an
-// opinion, a brief, a petition, suit, charges, and the same sort of paper)
-// comes just after it. "fled the country" stays "fled".
-const FILED_AFTER = String.raw`\s+(?:(?:a|an|the|their|his|her|its|this)\s+)?(?:(?:amended|emergency|similar|concurring|dissenting|original)\s+)?(?:opinions?|concurring|dissenting|statements?|briefs?|petitions?|motions?|complaints?|applications?|suits?|lawsuits?|charges?)\b|\s+for\s+bankruptcy\b`;
+// "filed" loses its i and lands as the real word "fled". Change it when the
+// surrounding words are a filing: a justice's designation, a paper being
+// filed, a passive or participial "was fled" / "still fled", "the fled",
+// a hyphenated "-fled", or a noun then "fled in/after/before/...".
+// "fled the country" stays "fled".
+const FILING = String.raw`opinions?|concurring|dissenting|statements?|briefs?|petitions?|motions?|complaints?|applications?|suits?|lawsuits?|charges?|appeals?`;
+const FILED_AFTER = String.raw`\s+(?:(?:a|an|the|their|his|her|its|this)\s+)?(?:(?!(?:${FILING})\b)[\w-]+\s+){0,2}(?:${FILING})\b|\s+for\s+bankruptcy\b`;
+const FILED_BEFORE = String.raw`(?:(?:shall|must)\s+be|be|is|was|were|been|being)(?:\s+(?:timely|already|originally|still))?\s+|timely\s+|already\s+|originally\s+|still\s+|when\s+`;
+const NOT_A_FLEEING_SUBJECT = String.raw`he|she|they|we|i|it|who`;
+
+function filedWord(word) {
+  return word[0] === "F" ? "Filed" : "filed";
+}
 
 export function restoreFiledInContext(text) {
-  const pattern = new RegExp(
-    `(?:C\\.\\s*J\\.|JJ\\.|J\\.),\\s*fled\\b|\\bfled(?=${FILED_AFTER})`,
+  let result = String(text);
+  result = result.replace(/([A-Za-z]-)fled\b/gi, (match, prefix) => prefix + filedWord(match.slice(prefix.length)));
+  result = result.replace(/\bthe fled\b/gi, (match) => match.replace(/fled/i, filedWord));
+  const marked = new RegExp(
+    `(?:C\\.\\s*J\\.|JJ\\.|J\\.),\\s*fled\\b|(?:${FILED_BEFORE})fled\\b|\\bfled(?=${FILED_AFTER})`,
     "gi",
   );
-  return String(text).replace(pattern, (match) => match.replace(/fled/i, (word) => (
-    word[0] === "F" ? "Filed" : "filed"
-  )));
+  result = result.replace(marked, (match) => match.replace(/fled/i, filedWord));
+  const nounThenPrep = new RegExp(
+    `(\\b(?!(?:${NOT_A_FLEEING_SUBJECT})\\b)[A-Za-z0-9][A-Za-z0-9()'’.-]*\\s+)fled(?=\\s+(?:in|after|before|within|under|by|not)\\b)`,
+    "gi",
+  );
+  result = result.replace(nounThenPrep, (match, prefix) => prefix + filedWord(match.slice(prefix.length)));
+  return result;
 }

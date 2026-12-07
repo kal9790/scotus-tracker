@@ -363,8 +363,24 @@ test("fled becomes filed only in a filing context", () => {
     "The family fled the country before dawn.",
   );
   assert.equal(
-    restoreFiledInContext("He fled when the officers arrived."),
-    "He fled when the officers arrived.",
+    restoreFiledInContext("The defendant fled the country."),
+    "The defendant fled the country.",
+  );
+  assert.equal(
+    restoreFiledInContext("He fled after the officers arrived."),
+    "He fled after the officers arrived.",
+  );
+  assert.equal(
+    restoreFiledInContext("The complaint is fled within six years, and a notice fled after the deadline is late."),
+    "The complaint is filed within six years, and a notice filed after the deadline is late.",
+  );
+  assert.equal(
+    restoreFiledInContext("A case originally fled in federal court, the fled action, and a first-fled petition."),
+    "A case originally filed in federal court, the filed action, and a first-filed petition.",
+  );
+  assert.equal(
+    restoreFiledInContext("Alabama then fled its second appeal."),
+    "Alabama then filed its second appeal.",
   );
 });
 
