@@ -82,13 +82,16 @@ jobs:
           if [ -n "$number" ]; then
             echo "Updated the open refresh pull request."
           else
+            printf '%s\n' \
+              '## Summary' \
+              '- Refreshed opinions, pending cases, and lower-court links from the Supreme Court'\''s own site and from official federal court PDFs.' \
+              '- npm test and npm run build passed in this workflow.' \
+              '- This pull request is for review. It does not merge itself.' \
+              '' \
+              '## Sources' \
+              'supremecourt.gov slip opinions, argument calendars, and dockets, plus GovInfo and the D.C. Circuit where a lower-court PDF was checked. No third-party case database.' \
+              > /tmp/pr-body.md
             gh pr create --base main --head "$branch" \
               --title "Refresh opinions from supremecourt.gov" \
-              --body "## Summary
-- Refreshed opinions, pending cases, and lower-court links from the Supreme Court's own site and from official federal court PDFs.
-- npm test and npm run build passed in this workflow.
-- This pull request is for review. It does not merge itself.
-
-## Sources
-supremecourt.gov slip opinions, argument calendars, and dockets, plus GovInfo and the D.C. Circuit where a lower-court PDF was checked. No third-party case database."
+              --body-file /tmp/pr-body.md
           fi
