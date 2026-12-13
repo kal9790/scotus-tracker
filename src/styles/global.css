@@ -290,14 +290,23 @@ blockquote.syllabus {
 
 .holding { margin: 0.4rem 0 1.1rem; }
 .holding h2 { margin-top: 0.6rem; }
-.holding details { margin: 0.35rem 0 0.2rem; }
-.holding summary {
-  cursor: pointer;
-  color: var(--navy);
-  font-size: 0.95rem;
+blockquote.holding-body {
+  margin: 0.35rem 0 0.5rem;
+  padding: 0;
+  border: 0;
 }
-.holding summary:hover { color: var(--brick); }
-.holding summary:focus { outline: 2px solid var(--navy-2); outline-offset: 2px; }
+.holding-body p {
+  margin: 0.7rem 0;
+  padding: 0 0 0 0.85rem;
+  border-left: 3px solid var(--gold);
+  font-family: var(--serif);
+  font-size: 1.05rem;
+  line-height: 1.55;
+  overflow-wrap: break-word;
+}
+.holding-body p.point { border-left-color: var(--navy); }
+.holding-body p.subpoint { margin-left: 0.85rem; border-left-color: #c4b48a; }
+.holding-body p.nested { margin-left: 1.6rem; border-left-color: var(--line); font-size: 1rem; }
 
 .below {
   margin: 1.3rem 0 0.2rem;
@@ -559,6 +568,8 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
 }
 
 @media (max-width: 560px) {
+  .holding-body p.subpoint { margin-left: 0.35rem; }
+  .holding-body p.nested { margin-left: 0.7rem; }
   .filters, .stat-grid { grid-template-columns: 1fr; }
   body { font-size: 1rem; }
   .heat { min-width: 46rem; }

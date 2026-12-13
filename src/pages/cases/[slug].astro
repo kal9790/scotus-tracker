@@ -19,6 +19,17 @@ const { item } = Astro.props;
 const docket = docketUrl(item.docket);
 const lined = item.voteStatus === "complete" && item.justices;
 const lowerCourt = lowerCourts[item.docket] ?? null;
+const holdingParagraphs = String(item.holding ?? "")
+  .split(/\n\n+/)
+  .map((part) => part.trim())
+  .filter(Boolean);
+
+function holdingClass(text) {
+  if (/^\d{1,2}\.\s/.test(text)) return "point";
+  if (/^\([a-z]\)/i.test(text)) return "subpoint";
+  if (/^\(/.test(text)) return "nested";
+  return "body";
+}
 ---
 <Base current="decisions" title={item.name}>
   <p class="fine"><a href="/">All decisions</a> · {termLabel(item.term)}</p>
@@ -55,23 +66,22 @@ const lowerCourt = lowerCourts[item.docket] ?? null;
 
   {lined && <Lineup item={item} />}
 
-  {item.holding ? (
+  {holdingParagraphs.length ? (
     <section class="holding">
       <h2>Holding</h2>
-      <blockquote class="syllabus">{item.holdingLead}</blockquote>
-      {item.holding !== item.holdingLead && item.holding.length > item.holdingLead.length + 40 && (
-        <details>
-          <summary>Show full holding</summary>
-          <blockquote class="syllabus">{item.holding}</blockquote>
-        </details>
-      )}
+      <blockquote class="holding-body">
+        {holdingParagraphs.map((paragraph) => (
+          <p class={holdingClass(paragraph)}>{paragraph}</p>
+        ))}
+      </blockquote>
       <p class="fine">
-        Quoted from the “Held:” section of the official syllabus. The syllabus is prepared for readers and is not part of the opinion.
+        Quoted from the “Held:” section of the official syllabus. The judgment line and the vote lineup that follow it are omitted.
+        The syllabus is prepared for readers and is not part of the opinion.
         Slip opinions can be corrected before they are printed in the U.S. Reports.
       </p>
     </section>
   ) : item.voteStatus !== "unread" && (
-    <p class="fine">No syllabus holding available.</p>
+    <p class="fine">No syllabus holding available. This opinion has no “Held:” section.</p>
   )}
 
   {item.lineupSentence && (

@@ -106,7 +106,7 @@ A justice who concurs, or who concurs only in the judgment, is counted with the 
 
 Running headers from the PDF, such as “Cite as,” “Syllabus,” “Opinion of the Court,” and “OCTOBER TERM,” are left out of the quoted sentence. A word broken with a hyphen at the end of a line is joined back together. The Court’s PDFs draw fi, fl, ff, ffi, and ffl as ligatures and then omit those letters from the text layer. When the broken token is not already an English word, and exactly one missing i or l after an f makes a dictionary word, that word is restored. “fled” is a real word, so it stays unless the context is a filing: a justice’s designation, a paper such as an opinion or a petition, a passive or participial “was fled” or “still fled”, “the fled”, a hyphenated “-fled”, or a noun then “fled in” or “fled after”. “The defendant fled the country” is left as printed.
 
-The case page also quotes the syllabus “Held:” section when the PDF has one. That text is copied, not rewritten. The first sentence is shown first, and the rest of the Held section opens under “Show full holding.” A per curiam or order with no Held section says that no syllabus holding is available. The program does not invent one.
+The case page also quotes the syllabus “Held:” section when the PDF has one. That text is copied, not rewritten. Facts printed before “Held:” are left out, and so are the judgment line (“Reversed and remanded.”) and the vote lineup that follow the holding. Points such as “(a)” and “(b)” are shown as separate paragraphs. A per curiam or order with no Held section says that no syllabus holding is available. The program does not invent one.
 
 ## Publishing later
 
