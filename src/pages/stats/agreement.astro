@@ -2,8 +2,9 @@
 import Base from "../../layouts/Base.astro";
 import StatsChrome from "../../components/StatsChrome.astro";
 import cases from "../../data/cases.json";
+import { decisionsHref } from "../../lib/decisions-filter.mjs";
 import { formatPercent, termLabel } from "../../lib/format.mjs";
-import { JUSTICES } from "../../lib/justices.mjs";
+import { JUSTICES, justicePath } from "../../lib/justices.mjs";
 import { initialsFor, portraitFor } from "../../lib/portraits.mjs";
 import { agreement, agreementPairs, casesForTerm, lineupCases, termsIn } from "../../lib/stats.mjs";
 
@@ -78,14 +79,14 @@ function pairLabel(same, shared) {
                 <th scope="col"><span class="sr-only">Justice</span></th>
                 {justices.map((justice) => (
                   <th scope="col">
-                    <span class="who col">
+                    <a class="who col justice-link" href={justicePath(justice.lastName)} aria-label={justice.fullName}>
                       {justice.portrait ? (
                         <img class="face" src={justice.portrait.src} alt="" width="32" height="32" />
                       ) : (
                         <span class="initials" aria-hidden="true">{justice.initials}</span>
                       )}
                       {justice.lastName}
-                    </span>
+                    </a>
                   </th>
                 ))}
               </tr>
@@ -94,14 +95,14 @@ function pairLabel(same, shared) {
               {justices.map((row) => (
                 <tr>
                   <th scope="row">
-                    <span class="who row">
+                    <a class="who row justice-link" href={justicePath(row.lastName)} aria-label={row.fullName}>
                       {row.portrait ? (
                         <img class="face" src={row.portrait.src} alt="" width="32" height="32" />
                       ) : (
                         <span class="initials" aria-hidden="true">{row.initials}</span>
                       )}
                       {row.lastName}
-                    </span>
+                    </a>
                   </th>
                   {justices.map((column) => {
                     if (row.lastName === column.lastName) {
@@ -112,10 +113,13 @@ function pairLabel(same, shared) {
                       return <td aria-label={`${row.lastName} and ${column.lastName} have no case in common`}>—</td>;
                     }
                     const text = pairLabel(cell.same, cell.shared);
+                    const href = decisionsHref({ term: view.id, pair: [row.lastName, column.lastName] });
                     return (
-                      <td style={cellStyle(cell.same, cell.shared)} aria-label={`${row.lastName} and ${column.lastName}: ${text}`}>
-                        <span class="pct">{formatPercent(cell.same / cell.shared)}</span>
-                        <small>{cell.same} of {cell.shared} cases</small>
+                      <td style={cellStyle(cell.same, cell.shared)}>
+                        <a class="cell-link" href={href} aria-label={`${row.lastName} and ${column.lastName}: ${text}. Show those cases.`}>
+                          <span class="pct">{formatPercent(cell.same / cell.shared)}</span>
+                          <small>{cell.same} of {cell.shared} cases</small>
+                        </a>
                       </td>
                     );
                   })}
@@ -142,7 +146,7 @@ function pairLabel(same, shared) {
               <tbody>
                 {view.pairs.highest.map((pair) => (
                   <tr>
-                    <td>{pair.a} and {pair.b}</td>
+                    <td><a href={decisionsHref({ term: view.id, pair: [pair.a, pair.b] })}>{pair.a} and {pair.b}</a></td>
                     <td class="num">{formatPercent(pair.rate)} <span class="pair-meta">{pair.same} of {pair.shared}</span></td>
                   </tr>
                 ))}
@@ -161,7 +165,7 @@ function pairLabel(same, shared) {
               <tbody>
                 {view.pairs.lowest.map((pair) => (
                   <tr>
-                    <td>{pair.a} and {pair.b}</td>
+                    <td><a href={decisionsHref({ term: view.id, pair: [pair.a, pair.b] })}>{pair.a} and {pair.b}</a></td>
                     <td class="num">{formatPercent(pair.rate)} <span class="pair-meta">{pair.same} of {pair.shared}</span></td>
                   </tr>
                 ))}

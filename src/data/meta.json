@@ -10,10 +10,10 @@
   "source": "https://www.supremecourt.gov/opinions/slipopinion/",
   "counts": {
     "opinions": 261,
-    "complete": 212,
-    "completeMerits": 206,
+    "complete": 220,
+    "completeMerits": 214,
     "unsigned": 39,
-    "unconfirmed": 10,
+    "unconfirmed": 2,
     "unread": 0
   }
 }

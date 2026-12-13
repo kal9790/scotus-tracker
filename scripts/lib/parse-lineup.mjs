@@ -109,6 +109,9 @@ function stripCaptions(text) {
         p = q + 1;
         continue;
       }
+      // "Part II–B." sits immediately before a running caption. The "B."
+      // is the part letter, not the start of the case name.
+      if (/^[A-Z]\.$/.test(token) && (text[q] === "–" || text[q] === "—" || text[q] === "-")) break;
       if (!isWord(token)) break;
       start = q + 1;
       p = q + 1;
@@ -207,10 +210,63 @@ function joinClauses(sentence) {
     const source = index === 0 ? piece : `in which ${piece}`;
     const match = source.match(/\bin which\b(.+?)\bjoined\b([^.]*)/i);
     if (!match) return;
-    const partial = /as to all but|except|as to parts?\b/i.test(match[2]);
-    for (const name of namesIn(match[1])) clauses.push({ name, partial });
+    const partial = /as to all but|except|as to parts?\b/i.test(`${match[1]} ${match[2]}`);
+    const clause = `${match[1]} joined ${match[2]}`;
+    for (const name of namesIn(match[1])) clauses.push({ name, partial, clause });
   });
   return clauses;
+}
+
+// "delivered the opinion of the Court with respect to Parts I and II, in
+// which A joined, and an opinion with respect to Part III, in which B
+// joined." Only the first group joined the opinion of the Court. The
+// second group joined a separate opinion and is not given a side here.
+function majorityJoins(sentence) {
+  const marker = sentence.search(/\band an opinion\b(?!\s+of the\s+court)/i);
+  if (marker < 0) return dedupeJoins([...joinClauses(sentence), ...explicitJoinLists(sentence)]);
+  const before = sentence.slice(0, marker);
+  // "delivered the opinion of the Court …, in which A joined, and an opinion
+  // …, in which B joined." The second group did not join the Court's opinion.
+  // If the only "in which" comes after "and an opinion", that one clause
+  // joins the opinions just delivered, including the opinion of the Court.
+  if (!/\bin which\b/i.test(before)) {
+    return dedupeJoins([...joinClauses(sentence), ...explicitJoinLists(sentence)]);
+  }
+  return dedupeJoins([...joinClauses(before), ...explicitJoinLists(before)]);
+}
+
+// The second half of a consolidated docket, as in "No. 22–1219" or the
+// "–1219" left after a running head strips "No. 22".
+function mentionedDockets(fragment) {
+  const tails = [];
+  const re = /(?:\bNo\.\s*\d+\s*[–—-]\s*(\d{2,})|(?:^|[\s,(])[–—-](\d{2,})\b)/g;
+  let match = re.exec(String(fragment));
+  while (match) {
+    const tail = match[1] || match[2];
+    if (tail && !tails.includes(tail)) tails.push(tail);
+    match = re.exec(String(fragment));
+  }
+  return tails;
+}
+
+export function docketTail(docket) {
+  const match = String(docket ?? "").replace(/\s+/g, "").match(/(\d+)$/);
+  return match ? match[1] : "";
+}
+
+// A clause that names a docket applies only to that docket. A clause that
+// names none applies to the case being read. Without a docket number, a
+// clause that names one is skipped rather than applied to the wrong case.
+function clauseApplies(fragment, tail) {
+  const tails = mentionedDockets(fragment);
+  if (tails.length === 0) return true;
+  if (!tail) return false;
+  return tails.includes(tail);
+}
+
+function leadFragment(sentence) {
+  const cut = sentence.search(/\bin which\b/i);
+  return cut >= 0 ? sentence.slice(0, cut) : sentence;
 }
 
 function attachJoins(sentence) {
@@ -273,7 +329,9 @@ function restoreFiled(chunk) {
 function extractLineupChunk(flat) {
   // Slip opinions print the lineup in capital letters. Bound volumes use
   // title case. Either one is the same sentence.
-  const start = flat.search(/[A-Z][A-Za-z]+, (?:J\.|C\. J\.), (?:delivered|announced) /i);
+  const start = flat.search(
+    /[A-Z][A-Za-z]+, (?:J\.|C\. J\.), (?:delivered|announced|filed an opinion for a unanimous) /i,
+  );
   if (start < 0) return "";
   const rest = flat.slice(start);
   const stops = [
@@ -325,12 +383,11 @@ function classify(sentence) {
     const extra = explicitJoinLists(sentence);
     return { kind: "judgment", leads, joins: dedupeJoins([...joins, ...extra]) };
   }
-  if (/delivered the opinion for a unanimous court/.test(lower)) {
+  if (/delivered the opinion for a unanimous court|filed an opinion for a unanimous court/.test(lower)) {
     return { kind: "unanimous", leads, joins };
   }
   if (/delivered (?:the|an) opinion of the court/.test(lower)) {
-    const extra = explicitJoinLists(sentence);
-    return { kind: "majority", leads, joins: dedupeJoins([...joins, ...extra]) };
+    return { kind: "majority", leads, joins: majorityJoins(sentence) };
   }
   if (lower.includes("concurr") && lower.includes("dissent")) return { kind: "mixed", leads, joins };
   if (/concurr(?:ing|ed) in (?:the )?judgment/.test(lower)) return { kind: "concur_judgment", leads, joins };
@@ -352,6 +409,16 @@ function mergeRole(previous, next) {
   if (previous === next) return previous;
   const pair = new Set([previous, next]);
   if (pair.has("joined_majority") && pair.has("recused")) return "recused";
+  // The syllabus already puts this justice on both sides, or adds another
+  // partial description of that same both-sides vote. That is not a guess,
+  // and it is not a single split.
+  if ((previous === "mixed" || next === "mixed") && !pair.has("recused")) return "mixed";
+  if (
+    pair.has("joined_in_part")
+    && (pair.has("dissent_author") || pair.has("joined_dissent") || pair.has("dissent_in_part"))
+  ) {
+    return "mixed";
+  }
   if (pair.has("joined_majority") && (pair.has("concurred") || pair.has("joined_and_concurred"))) {
     return "joined_and_concurred";
   }
@@ -436,6 +503,7 @@ function emptyResult(voteStatus, note, lineupSentence = null) {
  */
 export function parseLineup(rawText, options = {}) {
   const slipAuthor = options.slipAuthorLastName ?? null;
+  const tail = docketTail(options.docket);
   const flat = normalizeOpinionText(rawText);
   const chunk = extractLineupChunk(flat);
 
@@ -459,6 +527,7 @@ export function parseLineup(rawText, options = {}) {
   let currentKind = null;
 
   for (const sentence of sentences) {
+    if (!clauseApplies(leadFragment(sentence), tail)) continue;
     const classified = classify(sentence);
     if (classified.kind === "unknown") {
       const lower = sentence.toLowerCase();
@@ -485,7 +554,10 @@ export function parseLineup(rawText, options = {}) {
       continue;
     }
     const leads = classified.leads.filter((name) => justiceByLastName(name));
-    const joins = classified.joins.filter((join) => justiceByLastName(join.name) && !leads.includes(join.name));
+    const joins = classified.joins.filter((join) =>
+      justiceByLastName(join.name)
+      && !leads.includes(join.name)
+      && clauseApplies(join.clause ?? "", tail));
     if (leads.length === 0 && joins.length === 0 && classified.kind !== "unanimous") {
       unknown = true;
       continue;
@@ -574,7 +646,7 @@ export function parseLineup(rawText, options = {}) {
     return {
       voteStatus: "complete",
       note: mixed
-        ? "At least one justice concurred in part and dissented in part, so there is no single vote split such as 6–3."
+        ? "At least one justice is on both sides of the judgment, so there is no single vote split such as 6–3."
         : null,
       lineupSentence: chunk,
       split: null,

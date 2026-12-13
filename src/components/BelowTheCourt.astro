@@ -1,5 +1,6 @@
 ---
 import { formatDate } from "../lib/format.mjs";
+import { courtLinkProps } from "../lib/links.mjs";
 import { opinionLinkLabel, publicationLabel, statusNote } from "../../scripts/lib/lower-court.mjs";
 
 const { record, compact = false } = Astro.props;
@@ -29,7 +30,7 @@ const decision = record?.decisionDate
       <ul class="below-opinions">
         {opinions.map((opinion) => (
           <li>
-            <a href={opinion.pdfUrl}>{opinionLinkLabel(opinion, record.caseNumbers)}</a>
+            <a href={opinion.pdfUrl} {...courtLinkProps(opinion.pdfUrl)}>{opinionLinkLabel(opinion, record.caseNumbers)}</a>
             {labels.length > 1 && publicationLabel(opinion.publicationTerm) && (
               <span class="pill">{publicationLabel(opinion.publicationTerm)}</span>
             )}

@@ -1,0 +1,128 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import cases from "../data/cases.json" with { type: "json" };
+import lowerCourts from "../data/lower-courts.json" with { type: "json" };
+import {
+  bannerText,
+  decisionFacets,
+  decisionsHref,
+  dispositionGroup,
+  filtersFromSearch,
+  matchesDecision,
+  resultLine,
+  searchFromFilters,
+} from "./decisions-filter.mjs";
+import { opinionAuthorName } from "./format.mjs";
+import { isOfficialCourtUrl } from "./links.mjs";
+
+const facets = cases.map((item) => decisionFacets(item, lowerCourts[item.docket]?.lowerCourt || ""));
+
+function shown(filters) {
+  return facets.filter((row) => matchesDecision(row, filtersFromSearch(searchFromFilters({
+    query: "",
+    term: "",
+    disposition: "",
+    justice: "",
+    role: "",
+    split: "",
+    pair: null,
+    agree: "all",
+    ...filters,
+  }))));
+}
+
+test("picking a justice defaults to opinions that justice wrote", () => {
+  const kavanaugh = shown({ justice: "Kavanaugh" });
+  const roberts = shown({ justice: "Roberts" });
+  const jackson = shown({ justice: "Jackson" });
+  const anyVote = shown({ justice: "Kavanaugh", role: "any" });
+  assert.ok(kavanaugh.length > 0);
+  assert.ok(kavanaugh.length < anyVote.length - 20);
+  assert.notEqual(kavanaugh.length, roberts.length);
+  assert.notEqual(roberts.length, jackson.length);
+  assert.ok(kavanaugh.every((row) => row.author === "Kavanaugh"));
+  assert.equal(
+    kavanaugh.length,
+    cases.filter((item) => opinionAuthorName(item) === "Kavanaugh").length,
+  );
+  assert.equal(resultLine(kavanaugh.length, cases.length, { justice: "Kavanaugh", role: "author" }),
+    `Showing ${kavanaugh.length} opinions written by Kavanaugh.`);
+});
+
+test("per curiam is its own author, and the other roles use the syllabus", () => {
+  const perCuriam = shown({ justice: "Per curiam" });
+  assert.ok(perCuriam.length > 10);
+  assert.ok(perCuriam.every((row) => row.author === "Per curiam"));
+  const dissents = shown({ justice: "Jackson", role: "dissent" });
+  const majority = shown({ justice: "Jackson", role: "majority" });
+  assert.ok(dissents.length > 0);
+  assert.ok(majority.length > dissents.length);
+  assert.ok(dissents.every((row) => row.author !== "Jackson" || row.votes.Jackson));
+  assert.equal(resultLine(perCuriam.length, cases.length, { justice: "Per curiam", role: "" }),
+    `Showing ${perCuriam.length} per curiam opinions.`);
+});
+
+test("term, disposition, split, and keyword search narrow the same list", () => {
+  const remanded = shown({ disposition: "Reversed and remanded" });
+  assert.ok(remanded.length > 0);
+  assert.ok(remanded.every((row) => row.disposition === "Reversed and remanded"));
+  assert.equal(dispositionGroup("Certiorari granted; reversed and remanded."), "Reversed and remanded");
+  assert.equal(dispositionGroup("Affirmed."), "Affirmed");
+  assert.equal(dispositionGroup("Dismissed as improvidently granted."), "Dismissed");
+
+  const unanimous = shown({ split: "unanimous" });
+  const divided = shown({ split: "divided" });
+  const sixThree = shown({ split: "6-3" });
+  assert.ok(unanimous.length > 0);
+  assert.ok(divided.length > sixThree.length);
+  assert.ok(sixThree.every((row) => row.split === "6-3"));
+  assert.ok(unanimous.every((row) => row.unanimous === "yes"));
+
+  const term = shown({ term: "2024" });
+  assert.ok(term.length > 0);
+  assert.ok(term.every((row) => row.term === "2024"));
+
+  const byHolding = shown({ query: "Chevron" });
+  assert.ok(byHolding.some((row) => row.id.includes("22-451")));
+  const byCourt = facets.filter((row) => row.search.includes("circuit"));
+  assert.ok(byCourt.length > 0);
+});
+
+test("a justice pair keeps the term and can show agreement or disagreement", () => {
+  const filters = filtersFromSearch("?pair=Jackson,Roberts&term=2024&agree=disagreed");
+  assert.deepEqual(filters.pair, ["Roberts", "Jackson"]);
+  assert.equal(filters.term, "2024");
+  assert.equal(filters.agree, "disagreed");
+  const all = facets.filter((row) => matchesDecision(row, { ...filters, agree: "all" }));
+  const agreed = facets.filter((row) => matchesDecision(row, { ...filters, agree: "agreed" }));
+  const disagreed = facets.filter((row) => matchesDecision(row, filters));
+  assert.ok(all.length > 0);
+  assert.equal(agreed.length + disagreed.length, all.length);
+  assert.ok(disagreed.length > 0);
+  assert.equal(decisionsHref({ pair: ["Jackson", "Roberts"], term: "2025", split: "6-3" }),
+    "/?term=2025&split=6-3&pair=Roberts%2CJackson");
+  assert.match(bannerText(filters), /Roberts and Jackson/);
+  assert.match(bannerText(filters), /Disagreed/);
+  assert.match(bannerText(filters), /October Term 2024/);
+});
+
+test("eight of the ten syllabus edge cases are full lineups", () => {
+  const byDocket = new Map(cases.map((item) => [item.docket, item]));
+  for (const docket of ["24-856", "23-1270", "23-997", "23-753", "22-7466", "22-451", "20-1199", "21-908"]) {
+    assert.equal(byDocket.get(docket).voteStatus, "complete", docket);
+    assert.equal(byDocket.get(docket).justices.length, 9, docket);
+  }
+  assert.equal(byDocket.get("24-20").voteStatus, "unconfirmed");
+  assert.equal(byDocket.get("24-5774").voteStatus, "unconfirmed");
+  assert.equal(cases.filter((item) => item.voteStatus === "complete").length, 220);
+  assert.equal(cases.filter((item) => item.kind === "merits" && item.voteStatus === "complete").length, 214);
+  assert.equal(cases.filter((item) => item.voteStatus === "unconfirmed").length, 2);
+});
+
+test("official court links are the ones that open in a new tab", () => {
+  assert.equal(isOfficialCourtUrl("https://www.supremecourt.gov/opinions/slipopinion/25"), true);
+  assert.equal(isOfficialCourtUrl("https://www.govinfo.gov/app/collection/uscourts"), true);
+  assert.equal(isOfficialCourtUrl("https://media.cadc.uscourts.gov/opinions/docs/2024/01/22-1000.pdf"), true);
+  assert.equal(isOfficialCourtUrl("https://www.oyez.org/cases/2024"), false);
+  assert.equal(isOfficialCourtUrl("/cases/ot2024-24-20"), false);
+});

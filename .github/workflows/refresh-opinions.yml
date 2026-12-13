@@ -1,0 +1,94 @@
+# Pull new slip opinions from supremecourt.gov and open a review pull request.
+# The job never merges and never pushes to main. A quiet week, with no
+# change in the saved record, exits successfully and does nothing else.
+name: Refresh opinions
+
+on:
+  schedule:
+    # Tuesday and Friday at 14:00 UTC. July, August, and September are the
+    # Court's summer recess, so the scheduled job no-ops then.
+    - cron: "0 14 * * 2,5"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: refresh-opinions
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Skip the summer recess unless someone started this by hand
+        id: season
+        run: |
+          month=$(date -u +%m)
+          if [ "${{ github.event_name }}" != "workflow_dispatch" ] && { [ "$month" = "07" ] || [ "$month" = "08" ] || [ "$month" = "09" ]; }; then
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+            echo "Court recess. Nothing to refresh."
+          else
+            echo "skip=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/checkout@v4
+        if: steps.season.outputs.skip != 'true'
+
+      - uses: actions/setup-node@v4
+        if: steps.season.outputs.skip != 'true'
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install Poppler
+        if: steps.season.outputs.skip != 'true'
+        run: sudo apt-get update && sudo apt-get install -y poppler-utils
+
+      - name: Install dependencies
+        if: steps.season.outputs.skip != 'true'
+        run: npm ci
+
+      - name: Refresh from supremecourt.gov
+        if: steps.season.outputs.skip != 'true'
+        run: npm run refresh
+
+      - name: Test
+        if: steps.season.outputs.skip != 'true'
+        run: npm test
+
+      - name: Build
+        if: steps.season.outputs.skip != 'true'
+        run: npm run build
+
+      - name: Open a pull request when the record changed
+        if: steps.season.outputs.skip != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git add src/data/cases.json src/data/pending.json src/data/lower-courts.json src/data/meta.json
+          if git diff --cached --quiet; then
+            echo "No new opinions or docket changes."
+            exit 0
+          fi
+          branch="data/refresh-opinions"
+          git checkout -B "$branch"
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+            commit -m "Refresh opinions from supremecourt.gov"
+          git fetch origin "$branch" || true
+          git push --force-with-lease origin "HEAD:$branch"
+          number=$(gh pr list --head "$branch" --base main --json number --jq '.[0].number')
+          if [ -n "$number" ]; then
+            echo "Updated the open refresh pull request."
+          else
+            gh pr create --base main --head "$branch" \
+              --title "Refresh opinions from supremecourt.gov" \
+              --body "## Summary
+- Refreshed opinions, pending cases, and lower-court links from the Supreme Court's own site and from official federal court PDFs.
+- npm test and npm run build passed in this workflow.
+- This pull request is for review. It does not merge itself.
+
+## Sources
+supremecourt.gov slip opinions, argument calendars, and dockets, plus GovInfo and the D.C. Circuit where a lower-court PDF was checked. No third-party case database."
+          fi

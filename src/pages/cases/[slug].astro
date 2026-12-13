@@ -6,7 +6,9 @@ import BelowTheCourt from "../../components/BelowTheCourt.astro";
 import Lineup from "../../components/Lineup.astro";
 import cases from "../../data/cases.json";
 import lowerCourts from "../../data/lower-courts.json";
-import { authorBlurb, docketUrl, formatDate, kindLabel, termLabel, voteSummary } from "../../lib/format.mjs";
+import { authorBlurb, docketUrl, formatDate, kindLabel, opinionAuthorName, termLabel, voteSummary } from "../../lib/format.mjs";
+import { justicePath } from "../../lib/justices.mjs";
+import { courtLinkProps } from "../../lib/links.mjs";
 
 export function getStaticPaths() {
   return cases.map((item) => ({
@@ -17,6 +19,10 @@ export function getStaticPaths() {
 
 const { item } = Astro.props;
 const docket = docketUrl(item.docket);
+const authorName = opinionAuthorName(item);
+const authorHref = justicePath(authorName);
+const blurb = authorBlurb(item);
+const authorAt = authorHref ? blurb.indexOf(authorName) : -1;
 const lined = item.voteStatus === "complete" && item.justices;
 const lowerCourt = lowerCourts[item.docket] ?? null;
 const holdingParagraphs = String(item.holding ?? "")
@@ -47,7 +53,13 @@ function holdingClass(text) {
     <span class="pill quiet">{kindLabel(item.kind)}</span>
     <span class:list={["pill", item.split ? "split" : "warn"]}>{voteSummary(item)}</span>
   </div>
-  <p>{authorBlurb(item)}.</p>
+  <p>
+    {authorAt >= 0 ? (
+      <>{blurb.slice(0, authorAt)}<a href={authorHref}>{authorName}</a>{blurb.slice(authorAt + authorName.length)}.</>
+    ) : (
+      <>{blurb}.</>
+    )}
+  </p>
 
   {item.voteStatus === "unsigned" && (
     <div class="callout warn">
@@ -104,8 +116,8 @@ function holdingClass(text) {
   <BelowTheCourt record={lowerCourt} />
 
   <div class="links">
-    <a href={item.pdfUrl}>Official opinion PDF</a>
-    {docket && <a class="secondary" href={docket}>Official docket</a>}
-    <a class="secondary" href={item.listUrl}>Opinion list for this term</a>
+    <a href={item.pdfUrl} {...courtLinkProps(item.pdfUrl)}>Official opinion PDF</a>
+    {docket && <a class="secondary" href={docket} {...courtLinkProps(docket)}>Official docket</a>}
+    <a class="secondary" href={item.listUrl} {...courtLinkProps(item.listUrl)}>Opinion list for this term</a>
   </div>
 </Base>

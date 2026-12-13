@@ -79,6 +79,18 @@ export function kindLabel(kind) {
   return "Opinion";
 }
 
+// The name on the decision card. A lineup author wins. Otherwise the
+// Court's opinion list. Unsigned opinions, including per curiams, say so.
+export function opinionAuthorName(item) {
+  if (item?.justices) {
+    const writer = item.justices.find((justice) =>
+      justice.role === "majority_author" || justice.role === "judgment_author");
+    if (writer?.lastName) return writer.lastName;
+  }
+  if (item?.listAuthorLastName) return item.listAuthorLastName;
+  return "Per curiam";
+}
+
 export function authorBlurb(item) {
   if (item.voteStatus === "complete" && item.justices) {
     const writer = item.justices.find((justice) =>

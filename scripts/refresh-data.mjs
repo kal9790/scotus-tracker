@@ -234,7 +234,7 @@ async function main() {
       await downloadPdf(row.pdfUrl, cacheFile);
       const text = await pdfText(cacheFile);
       const slipAuthorLastName = listAuthorLastName(row.listAuthorCode);
-      parsed = parseLineup(text, { slipAuthorLastName });
+      parsed = parseLineup(text, { slipAuthorLastName, docket: row.docket });
       parsed.holding = extractHolding(text);
       parsed.disposition = extractDisposition(text);
     } catch (error) {
