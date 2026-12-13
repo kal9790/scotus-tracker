@@ -78,6 +78,87 @@ export function repairLigatureToken(core) {
   return { text: core, status: "unchanged" };
 }
 
+// “fn[e]” is the syllabus word “fin[e]” after pdftotext drops the fi
+// ligature. Editorial brackets the Reporter printed (“camp[ing]”) stay
+// when the letters are already a dictionary word.
+export function repairBracketLigatures(text) {
+  return String(text).replace(/[A-Za-z]+(?:\[[A-Za-z]{1,12}\])+/g, (token) => {
+    const letters = token.replace(/\[|\]/g, "");
+    const repaired = insertLigatureLetter(letters);
+    if (!repaired) return token;
+    return spliceLigatureLetter(token, letters, repaired);
+  });
+}
+
+function insertLigatureLetter(letters) {
+  if (letters.length < 3 || letters.length > 28) return null;
+  const lower = letters.toLowerCase();
+  if (DICTIONARY.has(lower)) return null;
+  const found = new Set();
+  for (let index = 0; index < lower.length; index += 1) {
+    if (lower[index] !== "f") continue;
+    for (const letter of ["i", "l"]) {
+      const next = `${lower.slice(0, index + 1)}${letter}${lower.slice(index + 1)}`;
+      if (DICTIONARY.has(next)) found.add(next);
+    }
+  }
+  if (found.size !== 1) return null;
+  return applyCase(letters, [...found][0]);
+}
+
+function spliceLigatureLetter(token, letters, repaired) {
+  let letterIndex = 0;
+  let repairedIndex = 0;
+  let insertAt = -1;
+  let inserted = "";
+  while (letterIndex < letters.length && repairedIndex < repaired.length) {
+    if (letters[letterIndex].toLowerCase() === repaired[repairedIndex].toLowerCase()) {
+      letterIndex += 1;
+      repairedIndex += 1;
+      continue;
+    }
+    insertAt = letterIndex;
+    inserted = repaired[repairedIndex];
+    break;
+  }
+  if (insertAt < 0) return token;
+  let seen = 0;
+  let out = "";
+  for (const char of token) {
+    if (char === "[" || char === "]") {
+      out += char;
+      continue;
+    }
+    if (seen === insertAt) out += inserted;
+    out += char;
+    seen += 1;
+  }
+  if (seen === insertAt) out += inserted;
+  return out;
+}
+
+// Holding text also contains two- and three-letter leftovers ("fx", "fll")
+// from the same dropped ligature. Lineup sentences do not use this pass.
+export function repairHoldingLigatures(text) {
+  const withLong = repairLigatures(text);
+  return withLong.replace(/\b[A-Za-z]{2,3}\b/g, (token) => {
+    const lower = token.toLowerCase();
+    if (lower === "fx") return applyCase(token, "fix");
+    if (token.length === 2) return token;
+    if (DICTIONARY.has(lower) || !lower.includes("f")) return token;
+    const found = new Set();
+    for (let index = 0; index < lower.length; index += 1) {
+      if (lower[index] !== "f") continue;
+      for (const letter of ["i", "l"]) {
+        const next = `${lower.slice(0, index + 1)}${letter}${lower.slice(index + 1)}`;
+        if (DICTIONARY.has(next)) found.add(next);
+      }
+    }
+    if (found.size !== 1) return token;
+    return applyCase(token, [...found][0]);
+  });
+}
+
 export function repairLigatures(text) {
   return String(text).replace(/[A-Za-z]{4,}/g, (token) => {
     const result = repairLigatureToken(token);

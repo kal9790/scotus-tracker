@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { repairLigatureToken, restoreFiledInContext } from "./ligatures.mjs";
+import { repairBracketLigatures, repairLigatureToken, restoreFiledInContext } from "./ligatures.mjs";
 import { extractHolding, parseLineup } from "./parse-lineup.mjs";
 
 // These strings are the syllabus lineup passages from the official PDFs,
@@ -319,6 +319,168 @@ tion of clearly established federal law. The court of appeals is reversed.
   const headHolding = extractHolding(perCuriamHead);
   assert.match(headHolding.holdingLead, /unreasonable application of clearly established federal law/);
   assert.doesNotMatch(headHolding.holding, /Per Curiam/);
+  assert.match(headHolding.holding, /The court of appeals is reversed/);
+});
+
+test("Held keeps sub-points and drops the facts, the judgment line, and the lineup", () => {
+  const syllabus = `
+The Pung family owed $2,241.93 in real-property taxes. The Sixth Circuit affrmed.
+Held:
+1. The proper baseline for measuring just compensation is the auction sale price. Pp. 35–43.
+(a) For hundreds of years, English and American law have allowed the seizure and sale of property. Pp. 35–37.
+(b) Neither history nor precedent supports the contrary argument.
+Page Proof Pending Publication
+Cite as: 609 U. S. 30 (2026) 31
+Syllabus
+The fair-market-value theory would make tax sales impractical. Pp. 38–42.
+(c) The Court will not resolve the new procedural contentions. Pp. 42–43.
+2. The Excessive Fines Clause claim fails as well. Forfeiture can be a “fn[e]” when it punishes. Pp. 43–44.
+Vacated and remanded.
+Alito, J., delivered the opinion of the Court, in which Roberts, C. J., and Sotomayor, JJ., joined.
+Philip L. Ellison argued the cause for petitioner.
+`;
+  const holding = extractHolding(syllabus);
+  assert.ok(holding);
+  assert.doesNotMatch(holding.holding, /Pung family owed|Vacated and remanded|Alito, J\., delivered|Ellison argued/);
+  assert.match(holding.holding, /auction sale price/);
+  assert.match(holding.holding, /\(a\) For hundreds of years/);
+  assert.match(holding.holding, /\(b\) Neither history/);
+  assert.match(holding.holding, /fair-market-value theory/);
+  assert.match(holding.holding, /\(c\) The Court will not resolve/);
+  assert.match(holding.holding, /“fin\[e\]”/);
+  assert.equal(holding.holding.split("\n\n").length >= 5, true);
+  const parts = holding.holding.split("\n\n");
+  assert.match(parts[0], /^1\. The proper baseline/);
+  assert.match(parts.find((part) => part.startsWith("(b)")), /tax sales impractical/);
+});
+
+test("a split opinion keeps the concluding points and drops the terminal lineup", () => {
+  const syllabus = `
+Karyn Stanley worked as a firefighter. The Eleventh Circuit affirmed.
+Held: The judgment is affirmed.
+83 F. 4th 1333, affirmed.
+Justice Gorsuch delivered the opinion of the Court with respect to
+Parts I and II, concluding that a plaintiff must hold or desire a job
+at the time of the alleged discrimination. Pp. 51–59.
+(a) Section 12112(a) protects people who can do the job they hold or
+seek. Pp. 51–55.
+(b) The Court rejects the conditional-mandate reading. Pp. 55–59.
+Gorsuch, J., delivered the opinion of the Court with respect to Parts I
+and II, in which Roberts, C. J., and Thomas, Alito, Kagan, Kavanaugh,
+and Barrett, JJ., joined.
+Deepak Gupta argued the cause for petitioner.
+`;
+  const holding = extractHolding(syllabus);
+  assert.ok(holding);
+  assert.match(holding.holding, /Justice Gorsuch delivered the opinion of the Court with respect to Parts I and II, concluding that/);
+  assert.match(holding.holding, /\(a\) Section 12112/);
+  assert.match(holding.holding, /\(b\) The Court rejects/);
+  assert.doesNotMatch(holding.holding, /Karyn Stanley worked|83 F\. 4th|Gorsuch, J\., delivered|Deepak Gupta|The judgment is affirmed/);
+});
+
+test("a per curiam syllabus stops before the opinion and a per curiam with no Held stays blank", () => {
+  const order = `
+Held: The application for a stay is granted. The government is likely to
+succeed in showing that the plaintiff lacks standing, and the other stay
+factors favor relief.
+Cite as: 609 U. S. 1068 (2026) 1069
+Per Curiam
+The district court's injunction is stayed pending the petition for a
+writ of certiorari.
+Application for stay granted.
+Per Curiam.
+In October 2025, the federal government started a construction project.
+It is so ordered.
+`;
+  const holding = extractHolding(order);
+  assert.ok(holding);
+  assert.match(holding.holdingLead, /The application for a stay is granted\./);
+  assert.match(holding.holding, /injunction is stayed/);
+  assert.doesNotMatch(holding.holding, /Application for stay granted|In October 2025|It is so ordered|Per Curiam/);
+
+  const opinionOnly = `
+PER CURIAM.
+As of January 19, the Act will make it unlawful to provide services to
+distribute the platform. We hold that the Act does not violate the First
+Amendment.
+`;
+  assert.equal(extractHolding(opinionOnly), null);
+});
+
+test("a lower-court citation and a filed-ligature lineup are left off the holding", () => {
+  const syllabus = `
+Held: FIFRA expressly preempts the state-law failure-to-warn claim because the claim would require a label the agency rejected. Pp. 389–393.
+707 S. W. 3d 828, reversed and remanded.
+Kavanaugh, J., delivered the opinion of the Court, in which Roberts, C. J., joined.
+`;
+  const holding = extractHolding(syllabus);
+  assert.match(holding.holding, /FIFRA expressly preempts/);
+  assert.match(holding.holding, /Pp\. 389–393\./);
+  assert.doesNotMatch(holding.holding, /707 S\. W\.|reversed and remanded|Kavanaugh, J\./);
+
+  const summary = `
+Held: Extending Bivens to this claim would have negative consequences for prison operations, and other remedies already exist.
+Certiorari granted; 109 F. 4th 264, reversed and remanded.
+Per Curiam.
+In Bivens v. Six Unknown Fed. Narcotics Agents, 403 U. S. 388 (1971), this Court recognized an implied cause of action.
+`;
+  const order = extractHolding(summary);
+  assert.match(order.holding, /negative consequences for prison operations/);
+  assert.doesNotMatch(order.holding, /Certiorari granted|In Bivens/);
+
+  const unanimous = `
+Held: Section 523(a)(2)(A) bars discharge of a debt obtained by fraud, even when the debtor did not know of the fraud. Pp. 81–83.
+860 Fed. Appx. 544, affrmed.
+Barrett, J., fled an opinion for a unanimous Court. Sotomayor, J., fled a concurring opinion.
+`;
+  const quiet = extractHolding(unanimous);
+  assert.match(quiet.holding, /bars discharge/);
+  assert.doesNotMatch(quiet.holding, /Fed\. Appx|Barrett, J\./);
+});
+
+test("a split syllabus that names the author inside Held is not cut off there", () => {
+  const syllabus = `
+Held: The judgment of the Ninth Circuit is affirmed.
+6 F. 4th 1021, affirmed.
+Justice Gorsuch delivered the opinion of the Court, except as to Parts IV–B and IV–C, rejecting the dormant Commerce Clause theories. Pp. 368–380.
+(a) Congress has not displaced the state law. Pp. 368–372.
+Gorsuch, J., delivered the opinion of the Court, except as to Parts IV–B and IV–C, in which Thomas, Sotomayor, and Kagan, JJ., joined.
+`;
+  const holding = extractHolding(syllabus);
+  assert.match(holding.holding, /Justice Gorsuch delivered the opinion of the Court, except as to Parts IV–B and IV–C, rejecting/);
+  assert.match(holding.holding, /\(a\) Congress has not displaced/);
+  assert.doesNotMatch(holding.holding, /The judgment of the Ninth Circuit|6 F\. 4th|Gorsuch, J\., delivered/);
+
+  const parts = `
+Held: Texas does not have standing to bring the equal protection claim. Pp. 294–296.
+994 F. 3d 249, affirmed in part, reversed in part, vacated and remanded in part.
+Barrett, J., delivered the opinion of the Court.
+`;
+  const partial = extractHolding(parts);
+  assert.match(partial.holding, /does not have standing/);
+  assert.doesNotMatch(partial.holding, /994 F\.|affirmed in part|Barrett, J\./);
+});
+
+test("a hyphenated word split by a running head is joined", () => {
+  const syllabus = `
+The family history is set out in the opinion below.
+Held: The Court has “refused to designate mar-
+Page Proof Pending Publication
+Cite as: 609 U. S. 30 (2026) 31
+Syllabus
+ket value as the sole measure of just compensation” in this setting.
+Roberts, C. J., delivered the opinion of the Court.
+`;
+  const holding = extractHolding(syllabus);
+  assert.ok(holding);
+  assert.match(holding.holding, /designate market value/);
+  assert.doesNotMatch(holding.holding, /mar ket|Cite as|Syllabus|Roberts, C\. J\./);
+});
+
+test("a bracketed ligature keeps the Reporter's brackets", () => {
+  assert.equal(repairBracketLigatures("a “fn[e]” for purposes"), "a “fin[e]” for purposes");
+  assert.equal(repairBracketLigatures("abandon “fsh[ing], camp[ing], and swim[ming]”"), "abandon “fish[ing], camp[ing], and swim[ming]”");
+  assert.equal(repairBracketLigatures("Offcial[s]"), "Official[s]");
 });
 
 test("dropped ligature letters are restored only when one dictionary word fits", () => {
