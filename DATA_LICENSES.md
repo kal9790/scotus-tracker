@@ -24,6 +24,23 @@ What is stored in `src/data/pending.json`, from those argument calendars only:
 
 A case argued on or before that date, whose docket is not yet on the slip-opinion list, is pending. Later argument dates are kept as not-yet-argued. When the docket appears on the opinion list, it leaves the pending list.
 
+### Lower courts: GovInfo USCOURTS and the D.C. Circuit
+
+What is stored in `src/data/lower-courts.json`, from the Supreme Court’s public docket pages and, when a document can be checked, from GovInfo or the D.C. Circuit:
+
+- the lower court, its case number or numbers, and its decision date, copied from the docket
+- when the lower court is a federal court of appeals (1st through 11th, or the Federal Circuit) or a federal district court, the GovInfo `USCOURTS` package id and the public PDF and MODS addresses, and only after that PDF resolves
+- when the lower court is the U.S. Court of Appeals for the D.C. Circuit, the PDF address on `media.cadc.uscourts.gov`, and only after that PDF resolves
+- a publication label only when the official PDF’s opening text says the opinion is published, precedential, unpublished, or nonprecedential
+
+GovInfo collection: <https://www.govinfo.gov/app/collection/uscourts>. The Government Publishing Office hosts United States Courts Opinions for the Administrative Office of the U.S. Courts. A package PDF looks like `https://www.govinfo.gov/content/pkg/USCOURTS-ca10-22-01445/pdf/USCOURTS-ca10-22-01445-0.pdf`. The D.C. Circuit is not in that collection. Its opinions are listed by the court at <https://media.cadc.uscourts.gov/opinions/>.
+
+State courts, the local District of Columbia Court of Appeals, and federal opinions that are not on those sites are stored as names, numbers, and dates only. No third-party PDF is linked.
+
+License, as stated in the same statute that covers the Supreme Court’s opinions: 17 U.S.C. § 105. These are U.S. government works. Commercial use: yes, with the same plain statement that this site is not the court.
+
+If `GOVINFO_API_KEY` is set, the refresh may ask `api.govinfo.gov` whether a package exists. The key stays in the environment. It is not written into the JSON, the cache, or this file. Without a key, the refresh uses the public GovInfo addresses above.
+
 What is stored in `src/data/cases.json`:
 
 - case name, docket number, decision date, and U.S. Reports citation, from the Court’s list

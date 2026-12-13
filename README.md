@@ -39,7 +39,15 @@ The Court posts new slip opinions on [supremecourt.gov](https://www.supremecourt
 npm run refresh
 ```
 
-That script reads the Court’s opinion list for each term in `scripts/refresh-data.mjs` (the `TERMS` list near the top), downloads any PDFs it does not already have, and rewrites `src/data/cases.json`. It also reads the current term’s argument calendars from the Court’s calendars-and-lists page and rewrites `src/data/pending.json`. Then run `npm run dev` again.
+That script reads the Court’s opinion list for each term in `scripts/refresh-data.mjs` (the `TERMS` list near the top), downloads any PDFs it does not already have, and rewrites `src/data/cases.json`. It also reads the current term’s argument calendars from the Court’s calendars-and-lists page and rewrites `src/data/pending.json`. It then reads each case’s Supreme Court docket and, when an official lower-court PDF can be checked, rewrites `src/data/lower-courts.json`. Then run `npm run dev` again.
+
+To refresh only the lower-court file, from the opinions and pending cases already saved:
+
+```bash
+npm run refresh:lower
+```
+
+That command uses the Supreme Court’s docket pages, GovInfo’s USCOURTS collection, and the D.C. Circuit’s own opinion pages. It does not use a third-party case database. A PDF link is saved only after the official address returns the document. Set `GOVINFO_API_KEY` if you want the refresh to ask `api.govinfo.gov` first. Without that key, it uses the public GovInfo package addresses. The key is not written into the repository.
 
 To follow a new October Term, add its year to `TERMS` and refresh. October Term 2026 is the term that began in October 2026, even though many of its opinions will be dated 2027.
 
@@ -70,8 +78,10 @@ If you want to learn the project, go in this order. You can ignore the rest unti
 scripts/refresh-data.mjs   downloads the Court's lists, PDFs, and argument calendars
 scripts/lib/parse-lineup.mjs   reads the vote sentence in a syllabus
 scripts/lib/pending.mjs    reads argument calendars into pending cases
+scripts/lib/lower-court.mjs   reads docket lower courts and official PDF addresses
 src/data/cases.json        opinions, which the site displays
 src/data/pending.json      argued cases with no opinion yet
+src/data/lower-courts.json lower court, docket number, decision date, and PDF link
 src/data/lean.json         ideological lean scores, copied in from offline
 src/pages/                 one file per page of the site
 src/lib/stats.mjs          the math for the charts and the agreement matrix

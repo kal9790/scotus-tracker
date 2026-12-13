@@ -1,0 +1,42 @@
+---
+import { formatDate } from "../lib/format.mjs";
+import { opinionLinkLabel, publicationLabel, statusNote } from "../../scripts/lib/lower-court.mjs";
+
+const { record, compact = false } = Astro.props;
+const note = statusNote(record);
+const opinions = record?.opinions ?? [];
+const labels = [...new Set(opinions.map((opinion) => publicationLabel(opinion.publicationTerm)).filter(Boolean))];
+const decision = record?.decisionDate
+  ? formatDate(record.decisionDate)
+  : record?.decisionDateRaw;
+---
+{record && (
+  <section class:list={["below", { compact }]} aria-labelledby={compact ? undefined : "below-heading"}>
+    {compact ? (
+      <p class="below-kicker">Below the Court</p>
+    ) : (
+      <h2 id="below-heading">Below the Court</h2>
+    )}
+    {record.lowerCourt ? (
+      <p class="meta-row">
+        <span>{record.lowerCourt}</span>
+        {decision && <span>Decided {decision}</span>}
+        {record.caseNumbers.map((number) => <span>No. {number}</span>)}
+        {labels.map((label) => <span class="pill">{label}</span>)}
+      </p>
+    ) : null}
+    {opinions.length > 0 && (
+      <ul class="below-opinions">
+        {opinions.map((opinion) => (
+          <li>
+            <a href={opinion.pdfUrl}>{opinionLinkLabel(opinion, record.caseNumbers)}</a>
+            {labels.length > 1 && publicationLabel(opinion.publicationTerm) && (
+              <span class="pill">{publicationLabel(opinion.publicationTerm)}</span>
+            )}
+          </li>
+        ))}
+      </ul>
+    )}
+    {note && <p class="fine">{note}</p>}
+  </section>
+)}
