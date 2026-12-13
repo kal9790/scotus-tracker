@@ -1,0 +1,189 @@
+---
+import Base from "../../layouts/Base.astro";
+import cases from "../../data/cases.json";
+import { formatDate, formatPercent, formatSplit, termLabel } from "../../lib/format.mjs";
+import { justiceProfile } from "../../lib/justice-profile.mjs";
+import { JUSTICES, justicePath } from "../../lib/justices.mjs";
+import { formatLeanScore, leanDomain } from "../../lib/lean.mjs";
+import { decisionsHref } from "../../lib/decisions-filter.mjs";
+import { portraitFor } from "../../lib/portraits.mjs";
+
+export function getStaticPaths() {
+  return JUSTICES.map((justice) => ({
+    params: { slug: justice.slug },
+    props: { justice },
+  }));
+}
+
+const { justice } = Astro.props;
+const profile = justiceProfile(cases, justice.lastName);
+const portrait = portraitFor(justice.lastName);
+const terms = [...new Set(profile.trend.map((point) => point.term))].sort((a, b) => b - a);
+const domain = leanDomain(profile.trend.filter((point) => Number.isFinite(point.score)).map((point) => ({ score: point.score, ci: null })));
+
+function place(score) {
+  if (!Number.isFinite(score) || !domain) return null;
+  return ((score - domain.low) / (domain.high - domain.low)) * 100;
+}
+
+const tabs = [
+  { id: "majority", label: "Opinions of the Court", items: profile.opinions.majority },
+  { id: "concurrences", label: "Concurrences", items: profile.opinions.concurrences },
+  { id: "dissents", label: "Dissents", items: profile.opinions.dissents },
+  ...(profile.opinions.both.length
+    ? [{ id: "both", label: "Both ways", items: profile.opinions.both }]
+    : []),
+];
+
+function pairHref(other) {
+  return decisionsHref({ pair: [justice.lastName, other] });
+}
+---
+<Base current="stats" title={justice.fullName}>
+  <p class="fine"><a href="/stats">All stats</a></p>
+  <header class="justice-hero">
+    {portrait?.src ? (
+      <img src={portrait.src} alt="" width="112" height="112" />
+    ) : null}
+    <div>
+      <p class="justice-title">{justice.title}</p>
+      <h1>{justice.fullName}</h1>
+      <p class="lede">
+        Counts from argued cases whose syllabus lineup was fully read, for October Terms {terms[terms.length - 1]} through {terms[0]}.
+        Nothing on this page is guessed, and no outside score file is used.
+      </p>
+    </div>
+  </header>
+
+  <div class="stat-grid">
+    <article class="stat"><b>{profile.authored.court}</b> opinions of the Court</article>
+    <article class="stat"><b>{profile.authored.concurrences}</b> concurrences</article>
+    <article class="stat"><b>{profile.authored.dissents}</b> dissents</article>
+    <article class="stat"><b>{formatPercent(profile.rate.rate)}</b> with the majority</article>
+  </div>
+  <p class="fine">
+    With the majority is {profile.rate.withJudgment} of {profile.rate.participated} argued cases with a clean side.
+    {profile.authored.judgment > 0 && ` ${justice.lastName} also announced the judgment in ${profile.authored.judgment} ${profile.authored.judgment === 1 ? "case" : "cases"}.`}
+    {profile.authored.mixed > 0 && ` ${profile.authored.mixed} ${profile.authored.mixed === 1 ? "opinion goes" : "opinions go"} both ways.`}
+    {" "}A concurrence counted here is one this justice wrote. Joining someone else’s concurrence is not.
+  </p>
+
+  <h2>Agreement with the other justices</h2>
+  <p class="fine">Each rate is the share of cases, with a full lineup, in which the two were on the same side. The link opens those cases.</p>
+  <div class="scroll">
+    <table>
+      <thead>
+        <tr>
+          <th>Justice</th>
+          <th class="num">Same side</th>
+          <th class="num">Cases together</th>
+          <th class="num">Rate</th>
+        </tr>
+      </thead>
+      <tbody>
+        {profile.peers.map((peer) => (
+          <tr>
+            <td><a class="justice-link" href={justicePath(peer.lastName)}>{peer.fullName}</a></td>
+            <td class="num">{peer.same}</td>
+            <td class="num">{peer.shared}</td>
+            <td class="num">
+              {peer.shared ? (
+                <a href={pairHref(peer.lastName)}>{formatPercent(peer.rate)}</a>
+              ) : "—"}
+            </td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  </div>
+
+  <h2>Ideological lean by term</h2>
+  <p class="fine">
+    The same syllabus lineup model as the Stats lean chart, fit separately for each October Term.
+    Higher means more conservative outcomes. A term with no divided lineup has no score.
+  </p>
+  <ol class="lean-trend">
+    {profile.trend.map((point) => {
+      const left = place(point.score);
+      return (
+        <li>
+          <span>{termLabel(point.term)}</span>
+          <div class="lean-track" role="img" aria-label={`${termLabel(point.term)}, ${formatLeanScore(point.score)}`}>
+            {domain && <span class="lean-zero" style={`left: ${place(0)}%`}></span>}
+            {left != null && <span class="lean-dot" style={`left: ${left}%`}></span>}
+          </div>
+          <span class="lean-num">{formatLeanScore(point.score)}{point.lowN && Number.isFinite(point.score) ? " · thin" : ""}</span>
+        </li>
+      );
+    })}
+  </ol>
+
+  <h2>Opinions</h2>
+  <div class="opinion-tools">
+    <div class="opinion-tabs" role="tablist" aria-label="Opinions by this justice">
+      {tabs.map((tab, index) => (
+        <button type="button" role="tab" id={`tab-${tab.id}`} aria-controls={`panel-${tab.id}`} aria-selected={index === 0 ? "true" : "false"} data-tab={tab.id}>
+          {tab.label} <span class="tab-count">{tab.items.length}</span>
+        </button>
+      ))}
+    </div>
+    <label class="term-filter">
+      Term
+      <select id="justice-term">
+        <option value="">All terms</option>
+        {terms.map((term) => <option value={term}>{termLabel(term)}</option>)}
+      </select>
+    </label>
+  </div>
+  {tabs.map((tab, index) => (
+    <div id={`panel-${tab.id}`} role="tabpanel" aria-labelledby={`tab-${tab.id}`} data-opinion-panel={tab.id} hidden={index !== 0}>
+      {tab.items.length === 0 ? (
+        <p class="empty-note">No {tab.label.toLowerCase()} in the fully read lineups.</p>
+      ) : (
+        <ul class="case-list">
+          {tab.items.map((item) => (
+            <li class="case-card" data-term={item.term}>
+              <div class="card-top">
+                <span>{formatDate(item.decided)}</span>
+                <span>{termLabel(item.term)}</span>
+                <span class:list={["pill", item.split ? "split" : "warn"]}>{item.split ? formatSplit(item.split) : "No single split"}</span>
+                {item.role === "judgment_author" && <span class="pill quiet">Judgment announced</span>}
+              </div>
+              <a class="case-name" href={`/cases/${item.id}`}>{item.name}</a>
+              <div class="meta-row"><span>No. {item.docket}</span></div>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  ))}
+</Base>
+
+<script>
+  const tabs = document.querySelector(".opinion-tabs");
+  const panels = [...document.querySelectorAll("[data-opinion-panel]")];
+  const term = document.querySelector("#justice-term");
+
+  function show(id) {
+    for (const button of tabs?.querySelectorAll("[data-tab]") ?? []) {
+      const on = button.getAttribute("data-tab") === id;
+      button.setAttribute("aria-selected", on ? "true" : "false");
+    }
+    for (const panel of panels) panel.hidden = panel.getAttribute("data-opinion-panel") !== id;
+    applyTerm();
+  }
+
+  function applyTerm() {
+    const value = term?.value || "";
+    for (const card of document.querySelectorAll("[data-opinion-panel] .case-card")) {
+      card.hidden = Boolean(value) && card.dataset.term !== value;
+    }
+  }
+
+  tabs?.addEventListener("click", (event) => {
+    const button = event.target.closest("[data-tab]");
+    if (!button) return;
+    show(button.getAttribute("data-tab"));
+  });
+  term?.addEventListener("change", applyTerm);
+</script>

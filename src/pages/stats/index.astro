@@ -5,7 +5,9 @@ import Base from "../../layouts/Base.astro";
 import StatsChrome from "../../components/StatsChrome.astro";
 import cases from "../../data/cases.json";
 import meta from "../../data/meta.json";
+import { decisionsHref } from "../../lib/decisions-filter.mjs";
 import { formatDate, formatPercent, formatSplit, termLabel } from "../../lib/format.mjs";
+import { justicePath } from "../../lib/justices.mjs";
 import { authorship, casesForTerm, lineupCases, majorityRates, splitsByTerm, summarize, termsIn } from "../../lib/stats.mjs";
 
 const termList = termsIn(cases).map((term) => ({ id: String(term), label: termLabel(term) }));
@@ -52,7 +54,9 @@ const views = [
         <article class="stat"><b>{view.summary.opinions}</b> opinions on the lists</article>
         <article class="stat"><b>{view.summary.merits}</b> argued cases</article>
         <article class="stat"><b>{view.summary.lined}</b> with a full lineup</article>
-        <article class="stat"><b>{view.summary.unanimous}</b> unanimous lineups</article>
+        <a class="stat stat-link" href={decisionsHref({ term: view.id, split: "unanimous" })}>
+          <b>{view.summary.unanimous}</b> unanimous lineups
+        </a>
       </div>
 
       <h2>Unanimous and divided</h2>
@@ -62,9 +66,12 @@ const views = [
         </p>
       ) : (
         <p>
-          Of the {view.summary.lined} argued cases with a full lineup, {view.summary.unanimous} had no dissent and {view.summary.divided} were divided.
+          Of the {view.summary.lined} argued cases with a full lineup,{" "}
+          <a href={decisionsHref({ term: view.id, split: "unanimous" })}>{view.summary.unanimous} had no dissent</a>
+          {" "}and{" "}
+          <a href={decisionsHref({ term: view.id, split: "divided" })}>{view.summary.divided} were divided</a>.
           {view.summary.noSingleSplit > 0 && (
-            <span> {view.summary.noSingleSplit} of the divided cases have no single split such as 6–3, because at least one justice voted both ways.</span>
+            <span> <a href={decisionsHref({ term: view.id, split: "none" })}>{view.summary.noSingleSplit} of the divided cases have no single split</a> such as 6–3, because at least one justice voted both ways.</span>
           )}
         </p>
       )}
@@ -93,9 +100,15 @@ const views = [
                 <tbody>
                   {view.splits.rows.map((row) => (
                     <tr>
-                      <td>{formatSplit(row.split)}</td>
+                      <td>
+                        <a href={decisionsHref({ term: view.id, split: row.split })} aria-label={`${formatSplit(row.split)}, ${row.total} cases`}>
+                          {formatSplit(row.split)}
+                        </a>
+                      </td>
                       {view.splits.terms.map((term) => <td class="num">{row.byTerm[term] || ""}</td>)}
-                      <td class="num">{row.total}</td>
+                      <td class="num">
+                        <a href={decisionsHref({ term: view.id, split: row.split })}>{row.total}</a>
+                      </td>
                     </tr>
                   ))}
                 </tbody>
@@ -104,11 +117,11 @@ const views = [
           )}
           <div class="bars" style={view.splits.terms.length > 1 ? "margin-top: 1rem;" : undefined}>
             {view.splits.rows.map((row) => (
-              <div class="bar-row">
+              <a class="bar-row" href={decisionsHref({ term: view.id, split: row.split })} aria-label={`${formatSplit(row.split)}, ${row.total} cases`}>
                 <span>{formatSplit(row.split)}</span>
                 <div class="bar" aria-hidden="true"><span style={`width: ${(100 * row.total) / view.maxSplit}%`}></span></div>
                 <span>{row.total}</span>
-              </div>
+              </a>
             ))}
           </div>
         </>
@@ -133,7 +146,7 @@ const views = [
           <tbody>
             {view.rates.map((row) => (
               <tr>
-                <td>{row.fullName}</td>
+                <td><a class="justice-link" href={justicePath(row.lastName)}>{row.fullName}</a></td>
                 <td class="num">{row.withJudgment}</td>
                 <td class="num">{row.participated}</td>
                 <td class="num">{formatPercent(row.rate)}</td>
@@ -160,7 +173,7 @@ const views = [
           <tbody>
             {view.authors.map((row) => (
               <tr>
-                <td>{row.lastName}</td>
+                <td><a class="justice-link" href={justicePath(row.lastName)}>{row.lastName}</a></td>
                 <td class="num">{row.court}</td>
                 <td class="num">{row.judgment}</td>
                 <td class="num">{row.concurrences}</td>

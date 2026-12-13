@@ -3,16 +3,25 @@
 // The HTML is built once. filters.js only hides cards; it does not fetch anything.
 import Base from "../layouts/Base.astro";
 import cases from "../data/cases.json";
+import lowerCourts from "../data/lower-courts.json";
 import meta from "../data/meta.json";
 import pending from "../data/pending.json";
-import { authorBlurb, formatDate, formatSplit, kindLabel, termLabel, voteSummary } from "../lib/format.mjs";
+import {
+  decisionFacets,
+  dispositionChoices,
+  ROLE_OPTIONS,
+  splitChoices,
+} from "../lib/decisions-filter.mjs";
+import { authorBlurb, formatDate, formatSplit, kindLabel, opinionAuthorName, termLabel, voteSummary } from "../lib/format.mjs";
 import { JUSTICES } from "../lib/justices.mjs";
 import { termsIn } from "../lib/stats.mjs";
 
 const terms = termsIn(cases);
-const splits = [...new Set(cases.map((item) => item.split).filter(Boolean))].sort();
+const splits = splitChoices(cases);
+const dispositions = dispositionChoices(cases);
 const latest = terms[0];
 const latestCases = cases.filter((item) => item.term === latest);
+const decisionIndex = JSON.stringify(cases.map((item) => decisionFacets(item, lowerCourts[item.docket]?.lowerCourt || ""))).replace(/</g, "\\u003c");
 ---
 <Base current="decisions" title="Decisions">
   <h1>Decisions</h1>
@@ -34,9 +43,9 @@ const latestCases = cases.filter((item) => item.term === latest);
   )}
 
   <form id="filters" class="filters">
-    <label>
-      Case name or docket
-      <input name="query" type="search" placeholder="Search, for example Roberts or 24-43" />
+    <label class="filter-search">
+      Case, docket, holding, or court
+      <input name="q" type="search" placeholder="Search, for example Chevron or 24-20" autocomplete="off" />
     </label>
     <label>
       Term
@@ -46,50 +55,65 @@ const latestCases = cases.filter((item) => item.term === latest);
       </select>
     </label>
     <label>
+      Disposition
+      <select name="disposition">
+        <option value="">All dispositions</option>
+        {dispositions.map((label) => <option value={label}>{label}</option>)}
+      </select>
+    </label>
+    <label>
       Justice
       <select name="justice">
         <option value="">Any justice</option>
         {JUSTICES.map((justice) => <option value={justice.lastName}>{justice.lastName}</option>)}
+        <option value="Per curiam">Per curiam</option>
+      </select>
+    </label>
+    <label id="role-field" hidden>
+      Role
+      <select name="role">
+        {ROLE_OPTIONS.map((option) => <option value={option.id}>{option.label}</option>)}
       </select>
     </label>
     <label>
       Vote split
       <select name="split">
-        <option value="">Any split</option>
+        <option value="">All splits</option>
+        <option value="unanimous">Unanimous</option>
+        <option value="divided">Divided</option>
         {splits.map((split) => <option value={split}>{formatSplit(split)}</option>)}
         <option value="none">No single split</option>
         <option value="unlisted">Votes not listed</option>
       </select>
     </label>
-    <label>
-      Kind
-      <select name="kind">
-        <option value="">Everything on the list</option>
-        <option value="merits">Argued cases</option>
-        <option value="application">Applications</option>
-        <option value="original">Original cases</option>
-        <option value="decree">Decrees</option>
-      </select>
-    </label>
   </form>
+  <div id="filter-banner" class="filter-banner" hidden>
+    <p id="filter-summary"></p>
+    <div class="banner-actions">
+      <label id="agree-field" hidden>
+        Shared cases
+        <select name="agree" form="filters">
+          <option value="all">All shared</option>
+          <option value="agreed">Agreed</option>
+          <option value="disagreed">Disagreed</option>
+        </select>
+      </label>
+      <button type="button" id="clear-filters">Clear filter</button>
+    </div>
+  </div>
   <p id="count" class="count-line">Showing all {cases.length} opinions.</p>
-  <p class="fine">Choosing a justice hides opinions whose syllabus lineup was not read, because those votes are not in the file.</p>
+  <p class="fine">
+    Choosing a justice starts on opinions that justice wrote. Dissented, concurred, in the majority, and all votes use the syllabus lineup, so a case whose votes were not read stays hidden for those roles.
+  </p>
+  <script id="decision-index" type="application/json" is:inline set:html={decisionIndex}></script>
 
   <ul class="case-list">
     {cases.map((item) => (
-      <li
-        class="case-card"
-        data-name={item.name.toLowerCase()}
-        data-docket={item.docket.toLowerCase()}
-        data-term={item.term}
-        data-split={item.split ?? ""}
-        data-status={item.voteStatus}
-        data-kind={item.kind}
-        data-justices={(item.justices ?? []).map((justice) => justice.lastName).join(" ")}
-      >
+      <li class="case-card" data-id={item.id}>
         <div class="card-top">
           <span>{formatDate(item.decided)}</span>
           <span>{termLabel(item.term)}</span>
+          <span class="pill author">{opinionAuthorName(item)}</span>
           <span class:list={["pill", item.split ? "split" : "warn"]}>{voteSummary(item)}</span>
           <span class="pill quiet">{kindLabel(item.kind)}</span>
         </div>

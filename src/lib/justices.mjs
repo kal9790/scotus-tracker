@@ -4,21 +4,31 @@
 // Order is seniority, which is how opinions usually list them.
 
 export const JUSTICES = [
-  { lastName: "Roberts", fullName: "John G. Roberts, Jr.", title: "Chief Justice" },
-  { lastName: "Thomas", fullName: "Clarence Thomas", title: "Associate Justice" },
-  { lastName: "Alito", fullName: "Samuel A. Alito, Jr.", title: "Associate Justice" },
-  { lastName: "Sotomayor", fullName: "Sonia Sotomayor", title: "Associate Justice" },
-  { lastName: "Kagan", fullName: "Elena Kagan", title: "Associate Justice" },
-  { lastName: "Gorsuch", fullName: "Neil M. Gorsuch", title: "Associate Justice" },
-  { lastName: "Kavanaugh", fullName: "Brett M. Kavanaugh", title: "Associate Justice" },
-  { lastName: "Barrett", fullName: "Amy Coney Barrett", title: "Associate Justice" },
-  { lastName: "Jackson", fullName: "Ketanji Brown Jackson", title: "Associate Justice" },
+  { lastName: "Roberts", slug: "roberts", fullName: "John G. Roberts, Jr.", title: "Chief Justice" },
+  { lastName: "Thomas", slug: "thomas", fullName: "Clarence Thomas", title: "Associate Justice" },
+  { lastName: "Alito", slug: "alito", fullName: "Samuel A. Alito, Jr.", title: "Associate Justice" },
+  { lastName: "Sotomayor", slug: "sotomayor", fullName: "Sonia Sotomayor", title: "Associate Justice" },
+  { lastName: "Kagan", slug: "kagan", fullName: "Elena Kagan", title: "Associate Justice" },
+  { lastName: "Gorsuch", slug: "gorsuch", fullName: "Neil M. Gorsuch", title: "Associate Justice" },
+  { lastName: "Kavanaugh", slug: "kavanaugh", fullName: "Brett M. Kavanaugh", title: "Associate Justice" },
+  { lastName: "Barrett", slug: "barrett", fullName: "Amy Coney Barrett", title: "Associate Justice" },
+  { lastName: "Jackson", slug: "jackson", fullName: "Ketanji Brown Jackson", title: "Associate Justice" },
 ];
 
 const BY_LAST = new Map(JUSTICES.map((justice) => [justice.lastName, justice]));
+const BY_SLUG = new Map(JUSTICES.map((justice) => [justice.slug, justice]));
 
 export function justiceByLastName(lastName) {
   return BY_LAST.get(lastName) ?? null;
+}
+
+export function justiceBySlug(slug) {
+  return BY_SLUG.get(slug) ?? null;
+}
+
+export function justicePath(lastName) {
+  const justice = justiceByLastName(lastName);
+  return justice ? `/justices/${justice.slug}` : null;
 }
 
 // The "J." column on the Court's slip-opinion list.

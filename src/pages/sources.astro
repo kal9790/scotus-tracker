@@ -1,6 +1,7 @@
 ---
 import Base from "../layouts/Base.astro";
 import meta from "../data/meta.json";
+import { courtLinkProps } from "../lib/links.mjs";
 import { PORTRAITS } from "../lib/portraits.mjs";
 ---
 <Base current="sources" title="Sources and credits">
@@ -14,7 +15,7 @@ import { PORTRAITS } from "../lib/portraits.mjs";
 
   <h2>What is used</h2>
   <p>
-    <a href="https://www.supremecourt.gov/opinions/slipopinion/25">Slip opinions of the Supreme Court of the United States</a>,
+    <a href="https://www.supremecourt.gov/opinions/slipopinion/25" {...courtLinkProps("https://www.supremecourt.gov/opinions/slipopinion/25")}>Slip opinions of the Supreme Court of the United States</a>,
     for October Terms {meta.terms.join(", ")}. The list was last read on {meta.retrieved}.
     For each opinion the site keeps the case name, docket number, decision date, U.S. Reports citation,
     the author mark printed on the Court’s list, and a link to the official PDF.
@@ -24,7 +25,7 @@ import { PORTRAITS } from "../lib/portraits.mjs";
   </p>
   <p>
     Pending cases come from the Court’s
-    <a href="https://www.supremecourt.gov/oral_arguments/calendarsandlists.aspx">argument calendars</a>
+    <a href="https://www.supremecourt.gov/oral_arguments/calendarsandlists.aspx" {...courtLinkProps("https://www.supremecourt.gov/oral_arguments/calendarsandlists.aspx")}>argument calendars</a>
     for the current October Term. Each monthly PDF is a U.S. government work, the same as the slip opinions.
     The site keeps the case name, docket number, argument date, and sitting. It does not copy the calendar’s design.
     A case leaves the pending list when its opinion appears on the slip-opinion list. That list was last read on {meta.retrieved}.
@@ -34,12 +35,12 @@ import { PORTRAITS } from "../lib/portraits.mjs";
     the court, its case number, and the date of its decision.
     When that court is a federal court of appeals other than the D.C. Circuit, or a federal district court,
     the PDF is the copy in the
-    <a href="https://www.govinfo.gov/app/collection/uscourts">United States Courts Opinions (USCOURTS)</a>
+    <a href="https://www.govinfo.gov/app/collection/uscourts" {...courtLinkProps("https://www.govinfo.gov/app/collection/uscourts")}>United States Courts Opinions (USCOURTS)</a>
     collection on GovInfo. The Government Publishing Office hosts that collection for the Administrative Office of the U.S. Courts.
     The D.C. Circuit does not deposit opinions there. Its PDFs are linked from the court’s own site,
-    <a href="https://media.cadc.uscourts.gov/opinions/">media.cadc.uscourts.gov</a>.
+    <a href="https://media.cadc.uscourts.gov/opinions/" {...courtLinkProps("https://media.cadc.uscourts.gov/opinions/")}>media.cadc.uscourts.gov</a>.
     These records are works of the United States government. Copyright protection is not available for a work of the United States Government
-    (<a href="https://www.govinfo.gov/link/uscode/17/105">17 U.S.C. § 105</a>).
+    (<a href="https://www.govinfo.gov/link/uscode/17/105" {...courtLinkProps("https://www.govinfo.gov/link/uscode/17/105")}>17 U.S.C. § 105</a>).
     A state-court appeal, or a federal opinion that is not in those collections, is still shown with the docket’s court, number, and date.
     The page says that no federal public-domain PDF was found. It does not link to a copy from anywhere else.
     A PDF is linked only after that official address has been checked and returns the document.
@@ -51,7 +52,7 @@ import { PORTRAITS } from "../lib/portraits.mjs";
   <p>
     Opinions of the Court, including the syllabus prepared for readers, are works of the United States government.
     Federal law says copyright protection is not available for a work of the United States Government
-    (<a href="https://www.govinfo.gov/link/uscode/17/105">17 U.S.C. § 105</a>).
+    (<a href="https://www.govinfo.gov/link/uscode/17/105" {...courtLinkProps("https://www.govinfo.gov/link/uscode/17/105")}>17 U.S.C. § 105</a>).
     The Court has also held that judges cannot claim a copyright in the opinions, syllabi, or headnotes they prepare
     (Banks v. Manchester, 128 U.S. 244, 253 (1888)).
     Linking to a statute and a volume PDF is enough; you do not need a license from the Court to read or quote an opinion.

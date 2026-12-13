@@ -28,7 +28,7 @@ npm run preview
 
 ## Refresh the opinions
 
-The Court posts new slip opinions on [supremecourt.gov](https://www.supremecourt.gov/opinions/slipopinion/). This project does not update itself. When you want new cases:
+The Court posts new slip opinions on [supremecourt.gov](https://www.supremecourt.gov/opinions/slipopinion/). A GitHub Action (`.github/workflows/refresh-opinions.yml`) runs the refresh twice a week from October through June, then opens a pull request if the saved record changed. It does not merge that pull request, and it does not push to `main`. You can also refresh by hand:
 
 1. Install Poppler, which provides the `pdftotext` command.
    - Ubuntu or Debian: `sudo apt install poppler-utils`

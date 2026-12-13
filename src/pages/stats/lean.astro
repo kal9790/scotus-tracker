@@ -7,6 +7,7 @@ import StatsChrome from "../../components/StatsChrome.astro";
 import cases from "../../data/cases.json";
 import meta from "../../data/meta.json";
 import { formatDate, termLabel } from "../../lib/format.mjs";
+import { justicePath } from "../../lib/justices.mjs";
 import { alignmentScores, formatLeanScore, leanDomain } from "../../lib/lean.mjs";
 import { casesForTerm, termsIn } from "../../lib/stats.mjs";
 
@@ -86,7 +87,7 @@ const views = [
           <tbody>
             {view.alignment.rows.map((row) => (
               <tr>
-                <td>{row.fullName}</td>
+                <td><a class="justice-link" href={justicePath(row.lastName)}>{row.fullName}</a></td>
                 <td class="num">{formatLeanScore(row.score)}</td>
                 <td class="num">
                   {row.ci ? `${formatLeanScore(row.ci[0])} to ${formatLeanScore(row.ci[1])}` : "—"}

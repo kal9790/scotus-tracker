@@ -4,6 +4,7 @@ import BelowTheCourt from "../components/BelowTheCourt.astro";
 import pending from "../data/pending.json";
 import lowerCourts from "../data/lower-courts.json";
 import { docketUrl, formatDate, termLabel } from "../lib/format.mjs";
+import { courtLinkProps } from "../lib/links.mjs";
 
 function daysLabel(days) {
   if (days === 0) return "Argued today";
@@ -38,7 +39,7 @@ const count = pending.pending.length;
           <li class="case-card">
             <h2>{item.name}</h2>
             <p class="meta-row">
-              {docket ? <a href={docket}>No. {item.docket}</a> : <span>No. {item.docket}</span>}
+              {docket ? <a href={docket} {...courtLinkProps(docket)}>No. {item.docket}</a> : <span>No. {item.docket}</span>}
               <span>Argued {formatDate(item.argued)}</span>
               <span class="pill">{daysLabel(item.daysPending)}</span>
               <span>{item.sitting}</span>
@@ -96,7 +97,7 @@ const count = pending.pending.length;
   <h2>How this list is made</h2>
   <p>
     The refresh reads the argument-calendar PDFs linked from the Court’s
-    <a href={pending.source}>calendars and lists</a> page for {termLabel(pending.term)}.
+    <a href={pending.source} {...courtLinkProps(pending.source)}>calendars and lists</a> page for {termLabel(pending.term)}.
     A case is pending when its argument date is on or before the update date and its docket is not yet on the slip-opinion list for that term.
     Argument days later than the update date stay in the section above. A case that is decided drops off this list; the decision list links to its page.
     Days pending are calendar days from the argument date through the update date. Consolidated cases argued in one hour are each listed, with a note.
