@@ -7,7 +7,7 @@ import { PORTRAITS } from "../lib/portraits.mjs";
   <h1>Sources and credits</h1>
   <p class="lede">
     This site uses the Supreme Court’s own opinion lists, opinion PDFs, and argument calendars, plus official portraits of the justices.
-    The lean scores are an original model fit to those opinions.
+    The lean scores are calculated from those same vote lineups.
     It does not copy case summaries or logos from other websites.
     The longer notes, including what would block a paid version of the site, are in the file <code>DATA_LICENSES.md</code> in the project.
   </p>
@@ -45,10 +45,8 @@ import { PORTRAITS } from "../lib/portraits.mjs";
     A PDF is linked only after that official address has been checked and returns the document.
   </p>
   <p>
-    The <a href="/stats/lean">ideological lean</a> page reads <code>src/data/lean.json</code>.
-    That file is the Split-Vote Lean Score, fit offline to this site’s own vote records from the Court’s opinions.
-    The build does not run the model. The page cites Martin &amp; Quinn (2002) and the Supreme Court Database (Spaeth et al., Version 2026 Release 01) only as validation comparisons.
-    Neither source’s data is included or republished.
+    The <a href="/stats/lean">ideological lean</a> view, under Stats, is calculated from those same syllabus lineups.
+    Choosing an October Term uses only that term’s divided cases. The calculation does not use the Supreme Court Database, Martin-Quinn scores, or any other outside dataset.
   </p>
   <p>
     Opinions of the Court, including the syllabus prepared for readers, are works of the United States government.

@@ -1,24 +1,29 @@
 ---
 import Base from "../../layouts/Base.astro";
+import StatsChrome from "../../components/StatsChrome.astro";
 import cases from "../../data/cases.json";
+import { formatPercent, termLabel } from "../../lib/format.mjs";
 import { JUSTICES } from "../../lib/justices.mjs";
 import { initialsFor, portraitFor } from "../../lib/portraits.mjs";
-import { agreement, lineupCases, termsIn } from "../../lib/stats.mjs";
-import { termLabel } from "../../lib/format.mjs";
+import { agreement, agreementPairs, casesForTerm, lineupCases, termsIn } from "../../lib/stats.mjs";
 
-const terms = [...termsIn(cases)].sort((a, b) => a - b);
+const termList = termsIn(cases).map((term) => ({ id: String(term), label: termLabel(term) }));
 const views = [
   { id: "all", label: "All terms", cases },
-  ...terms.map((term) => ({
-    id: String(term),
-    label: termLabel(term),
-    cases: cases.filter((item) => item.term === term),
+  ...termList.map((term) => ({
+    id: term.id,
+    label: term.label,
+    cases: casesForTerm(cases, term.id),
   })),
-].map((view) => ({
-  ...view,
-  matrix: agreement(view.cases),
-  lined: lineupCases(view.cases).length,
-}));
+].map((view) => {
+  const matrix = agreement(view.cases);
+  return {
+    ...view,
+    matrix,
+    pairs: agreementPairs(matrix),
+    lined: lineupCases(view.cases).length,
+  };
+});
 
 const justices = JUSTICES.map((justice) => ({
   ...justice,
@@ -29,6 +34,7 @@ const justices = JUSTICES.map((justice) => ({
 function cellStyle(same, shared) {
   if (!shared) return "background:#f7f4ee;color:#5c6675";
   const rate = same / shared;
+  if (!Number.isFinite(rate)) return "background:#f7f4ee;color:#5c6675";
   const t = Math.max(0, Math.min(1, (rate - 0.4) / 0.6));
   const red = Math.round(243 - t * (243 - 27));
   const green = Math.round(239 - t * (239 - 51));
@@ -37,89 +43,133 @@ function cellStyle(same, shared) {
   return `background:rgb(${red},${green},${blue});color:${color}`;
 }
 
-function phrase(same, shared) {
-  const percent = Math.round((100 * same) / shared);
-  return `${percent}% · ${same} of ${shared} cases`;
+function pairLabel(same, shared) {
+  const rate = shared ? same / shared : null;
+  return `${formatPercent(rate)} · ${same} of ${shared} cases`;
 }
 ---
-<Base current="agreement" title="Agreement">
+<Base current="stats" title="Agreement">
   <h1>Where the justices agreed</h1>
   <p class="lede">
     For each pair of justices, this is how often they were on the same side of the judgment.
     A cell reads like 87% · 52 of 60 cases: they agreed in 52 of the 60 cases where both took part.
   </p>
 
-  <form class="filters">
-    <label>
-      Term
-      <select id="agreement-term">
-        {views.map((view) => <option value={view.id}>{view.label}</option>)}
-      </select>
-    </label>
-  </form>
+  <StatsChrome view="agreement" terms={termList} />
 
   {views.map((view) => (
-    <section class="agreement-view" data-agreement-term={view.id} hidden={view.id !== "all"}>
+    <section class="term-panel" data-term-panel={view.id} hidden={view.id !== "all"}>
       <p class="count-line">
         {view.label}: {view.lined} argued {view.lined === 1 ? "case" : "cases"} with a full lineup.
         Justices are listed by seniority.
       </p>
-      <div class="scroll">
-        <table class="heat">
-          <caption class="sr-only">
-            Agreement rates for {view.label}. Each cell is the share of cases in which that pair took the same side.
-          </caption>
-          <thead>
-            <tr>
-              <th scope="col"><span class="sr-only">Justice</span></th>
-              {justices.map((justice) => (
-                <th scope="col">
-                  <span class="who col">
-                    {justice.portrait ? (
-                      <img class="face" src={justice.portrait.src} alt="" width="32" height="32" />
-                    ) : (
-                      <span class="initials" aria-hidden="true">{justice.initials}</span>
-                    )}
-                    {justice.lastName}
-                  </span>
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {justices.map((row) => (
+      {view.lined === 0 ? (
+        <p class="empty-note">
+          {view.label} has no argued case with a full lineup, so there are no agreement rates.
+        </p>
+      ) : (
+        <div class="scroll">
+          <table class="heat">
+            <caption class="sr-only">
+              Agreement rates for {view.label}. Each cell is the share of cases in which that pair took the same side.
+            </caption>
+            <thead>
               <tr>
-                <th scope="row">
-                  <span class="who row">
-                    {row.portrait ? (
-                      <img class="face" src={row.portrait.src} alt="" width="32" height="32" />
-                    ) : (
-                      <span class="initials" aria-hidden="true">{row.initials}</span>
-                    )}
-                    {row.lastName}
-                  </span>
-                </th>
-                {justices.map((column) => {
-                  if (row.lastName === column.lastName) {
-                    return <td class="self" aria-label={`${row.lastName} with ${row.lastName}`}>—</td>;
-                  }
-                  const cell = view.matrix.cells[row.lastName][column.lastName];
-                  if (!cell.shared) {
-                    return <td aria-label={`${row.lastName} and ${column.lastName} have no case in common`}>—</td>;
-                  }
-                  const text = phrase(cell.same, cell.shared);
-                  return (
-                    <td style={cellStyle(cell.same, cell.shared)} aria-label={`${row.lastName} and ${column.lastName}: ${text}`}>
-                      <span class="pct">{Math.round((100 * cell.same) / cell.shared)}%</span>
-                      <small>{cell.same} of {cell.shared} cases</small>
-                    </td>
-                  );
-                })}
+                <th scope="col"><span class="sr-only">Justice</span></th>
+                {justices.map((justice) => (
+                  <th scope="col">
+                    <span class="who col">
+                      {justice.portrait ? (
+                        <img class="face" src={justice.portrait.src} alt="" width="32" height="32" />
+                      ) : (
+                        <span class="initials" aria-hidden="true">{justice.initials}</span>
+                      )}
+                      {justice.lastName}
+                    </span>
+                  </th>
+                ))}
               </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+            </thead>
+            <tbody>
+              {justices.map((row) => (
+                <tr>
+                  <th scope="row">
+                    <span class="who row">
+                      {row.portrait ? (
+                        <img class="face" src={row.portrait.src} alt="" width="32" height="32" />
+                      ) : (
+                        <span class="initials" aria-hidden="true">{row.initials}</span>
+                      )}
+                      {row.lastName}
+                    </span>
+                  </th>
+                  {justices.map((column) => {
+                    if (row.lastName === column.lastName) {
+                      return <td class="self" aria-label={`${row.lastName} with ${row.lastName}`}>—</td>;
+                    }
+                    const cell = view.matrix.cells[row.lastName][column.lastName];
+                    if (!cell?.shared) {
+                      return <td aria-label={`${row.lastName} and ${column.lastName} have no case in common`}>—</td>;
+                    }
+                    const text = pairLabel(cell.same, cell.shared);
+                    return (
+                      <td style={cellStyle(cell.same, cell.shared)} aria-label={`${row.lastName} and ${column.lastName}: ${text}`}>
+                        <span class="pct">{formatPercent(cell.same / cell.shared)}</span>
+                        <small>{cell.same} of {cell.shared} cases</small>
+                      </td>
+                    );
+                  })}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      {view.lined > 0 && view.pairs.count === 0 ? (
+        <p class="empty-note">No pair of justices shares a counted vote in {view.label}.</p>
+      ) : view.pairs.count > 0 ? (
+        <div class="pair-grid">
+          <section>
+            <h2>Highest agreement</h2>
+            <table>
+              <thead>
+                <tr>
+                  <th>Justices</th>
+                  <th class="num">Same side</th>
+                </tr>
+              </thead>
+              <tbody>
+                {view.pairs.highest.map((pair) => (
+                  <tr>
+                    <td>{pair.a} and {pair.b}</td>
+                    <td class="num">{formatPercent(pair.rate)} <span class="pair-meta">{pair.same} of {pair.shared}</span></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </section>
+          <section>
+            <h2>Lowest agreement</h2>
+            <table>
+              <thead>
+                <tr>
+                  <th>Justices</th>
+                  <th class="num">Same side</th>
+                </tr>
+              </thead>
+              <tbody>
+                {view.pairs.lowest.map((pair) => (
+                  <tr>
+                    <td>{pair.a} and {pair.b}</td>
+                    <td class="num">{formatPercent(pair.rate)} <span class="pair-meta">{pair.same} of {pair.shared}</span></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </section>
+        </div>
+      ) : null}
     </section>
   ))}
 
@@ -135,16 +185,9 @@ function phrase(same, shared) {
     The percentage is the agreeing cases divided by the cases both of them took part in. The color only restates that percentage.
     The order is seniority, the same order the case-page lineups use. Each cell is only that pair’s count.
   </p>
+  <p>
+    The highest and lowest lists rank those pairs. A pair with no case in common is left off, so the page never divides by zero.
+    Choosing a term counts only that October Term. The same choice stays in the address bar when you open Overview or Lean.
+  </p>
   <p class="fine">On a small screen, swipe the table sideways. The names on the left stay put.</p>
 </Base>
-
-<script>
-  const select = document.querySelector("#agreement-term");
-  const panels = document.querySelectorAll("[data-agreement-term]");
-  function show(id) {
-    for (const panel of panels) {
-      panel.hidden = panel.getAttribute("data-agreement-term") !== id;
-    }
-  }
-  select?.addEventListener("change", () => show(select.value));
-</script>

@@ -24,6 +24,12 @@ export function termLabel(term) {
   return `October Term ${term}`;
 }
 
+// A missing or non-numeric rate is an em dash, never "NaN%".
+export function formatPercent(rate) {
+  if (typeof rate !== "number" || !Number.isFinite(rate)) return "—";
+  return `${Math.round(rate * 100)}%`;
+}
+
 export function formatSplit(split) {
   if (!split) return null;
   const [withJudgment, against] = split.split("-");

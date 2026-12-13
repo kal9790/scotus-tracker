@@ -96,6 +96,57 @@ nav a[aria-current="page"], nav a:hover {
 
 .gold-rule { height: 4px; background: var(--gold); }
 
+.stats-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 0.85rem 1.5rem;
+  margin: 0.3rem 0 1.15rem;
+}
+.stats-subnav {
+  display: flex;
+  flex-wrap: wrap;
+}
+.stats-subnav a {
+  text-decoration: none;
+  color: var(--navy);
+  background: var(--paper-2);
+  border: 1px solid var(--line);
+  border-right-width: 0;
+  padding: 0.42rem 0.9rem;
+  font-size: 0.98rem;
+}
+.stats-subnav a:first-child { border-radius: 2px 0 0 2px; }
+.stats-subnav a:last-child { border-right-width: 1px; border-radius: 0 2px 2px 0; }
+.stats-subnav a:hover { color: var(--navy); background: #efe8da; }
+.stats-subnav a[aria-current="page"],
+.stats-subnav a[aria-current="page"]:hover {
+  background: var(--navy);
+  border-color: var(--navy);
+  color: #f7f3ea;
+}
+.term-filter {
+  margin: 0;
+  min-width: min(100%, 16.5rem);
+}
+.term-filter select { width: 100%; min-width: 12rem; }
+.term-panel[hidden] { display: none !important; }
+.empty-note {
+  background: var(--paper-2);
+  border: 1px solid var(--line);
+  padding: 0.85rem 1rem;
+  margin: 0.4rem 0 1rem;
+}
+.pair-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.4rem 1.2rem;
+  margin-top: 1.3rem;
+}
+.pair-grid h2 { margin-top: 0.2rem; }
+.pair-meta { color: var(--muted); font-size: 0.82rem; }
+
 main { padding: 1.6rem 0 3rem; }
 
 h1, h2, h3 { font-family: var(--serif); font-weight: 600; line-height: 1.2; }
@@ -588,12 +639,17 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
   .filters, .stat-grid { grid-template-columns: 1fr 1fr; }
   .brand-row { flex-direction: column; align-items: flex-start; }
   .lineup-groups { grid-template-columns: 1fr; }
+  .pair-grid { grid-template-columns: 1fr; }
+  .stats-bar { align-items: stretch; }
+  .term-filter { width: 100%; }
 }
 
 @media (max-width: 560px) {
   .holding-body p.subpoint { margin-left: 0.35rem; }
   .holding-body p.nested { margin-left: 0.7rem; }
   .filters, .stat-grid { grid-template-columns: 1fr; }
+  .stats-subnav { width: 100%; }
+  .stats-subnav a { flex: 1 1 auto; text-align: center; padding: 0.42rem 0.55rem; }
   body { font-size: 1rem; }
   .heat { min-width: 46rem; }
   .heat td, .heat th { min-width: 4.5rem; padding: 0.35rem 0.25rem; }

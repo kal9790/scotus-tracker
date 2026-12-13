@@ -1,0 +1,22 @@
+---
+// The agreement view lives under Stats. Keep this address working, including ?term=.
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Agreement · October Term</title>
+    <link rel="canonical" href="/stats/agreement" />
+    <meta http-equiv="refresh" content="0; url=/stats/agreement" />
+    <script is:inline>
+      const params = new URLSearchParams(window.location.search);
+      const term = params.get("term");
+      const dest = term ? "/stats/agreement?term=" + encodeURIComponent(term) : "/stats/agreement";
+      window.location.replace(dest);
+    </script>
+  </head>
+  <body>
+    <p><a href="/stats/agreement">Agreement is under Stats.</a></p>
+  </body>
+</html>

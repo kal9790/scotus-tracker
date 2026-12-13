@@ -57,7 +57,9 @@ If the Court’s website refuses a connection, the script keeps the opinions it 
 
 ## Lean scores
 
-`src/data/lean.json` is not built by `npm run build` or `npm run refresh`. A separate statistics workflow fits the Split-Vote Lean Score offline and writes that file. When the scores are regenerated, copy the new file into `src/data/lean.json`. The site only reads the JSON. It does not run the model.
+The lean view under Stats is calculated from the vote lineups in `src/data/cases.json` when the site is built. Choosing an October Term recalculates it from that term’s divided cases. The calculation uses only those lineups.
+
+`src/data/lean.json` is an older offline model, the Split-Vote Lean Score. The site does not draw that file.
 
 ## What to open first
 
@@ -82,9 +84,10 @@ scripts/lib/lower-court.mjs   reads docket lower courts and official PDF address
 src/data/cases.json        opinions, which the site displays
 src/data/pending.json      argued cases with no opinion yet
 src/data/lower-courts.json lower court, docket number, decision date, and PDF link
-src/data/lean.json         ideological lean scores, copied in from offline
+src/data/lean.json         an older offline model, not drawn on the site
 src/pages/                 one file per page of the site
 src/lib/stats.mjs          the math for the charts and the agreement matrix
+src/lib/lean.mjs           ideological lean, from the same vote lineups
 src/layouts/Base.astro     the header and footer shared by every page
 ```
 
