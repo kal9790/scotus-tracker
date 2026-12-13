@@ -48,6 +48,7 @@ What is stored in `src/data/cases.json`:
 - the link to the official PDF
 - when the syllabus prints one, the sentence that says who joined, concurred, or dissented
 - when the syllabus prints a “Held:” section, that passage, copied as printed after running heads and line-break hyphens are removed, without the judgment line or the vote lineup that follows the holding
+- when the syllabus judgment line or the Court’s order states the disposition, that result, with the lower-court reporter citation removed
 
 What is not copied: the Court’s web design, seals, or the full text of opinions. The PDF stays on supremecourt.gov. The reader follows a link.
 

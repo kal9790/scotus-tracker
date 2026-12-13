@@ -108,6 +108,8 @@ Running headers from the PDF, such as “Cite as,” “Syllabus,” “Opinion 
 
 The case page also quotes the syllabus “Held:” section when the PDF has one. That text is copied, not rewritten. Facts printed before “Held:” are left out, and so are the judgment line (“Reversed and remanded.”) and the vote lineup that follow the holding. Points such as “(a)” and “(b)” are shown as separate paragraphs. A per curiam or order with no Held section says that no syllabus holding is available. The program does not invent one.
 
+The case page shows the Court’s disposition when the syllabus prints a judgment line, such as “117 F. 4th 389, reversed and remanded.” or “Affirmed.”, or when a per curiam, dismissal, decree, or application states the result at the end of the order. The lower-court reporter citation is left off the label. If neither place states a disposition the program can read, the page omits it.
+
 ## Publishing later
 
 `DATA_LICENSES.md` is the list to read before you put the site on the public internet or charge for it. The short version: stay with the Court’s own PDFs. Do not paste in Oyez summaries or Supreme Court Database spreadsheets. Those sources do not allow commercial use.

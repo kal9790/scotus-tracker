@@ -8,6 +8,7 @@
 // What it saves:
 //   Case name, docket, date, citation, and the PDF link, copied from the
 //   Court's list. When the syllabus prints a vote lineup, that lineup too.
+//   When the syllabus or the order states a disposition, that result too.
 //
 // What it refuses to do:
 //   It does not call Oyez, Justia, CourtListener, or the Supreme Court
@@ -26,6 +27,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
 import { listAuthorLastName } from "../src/lib/justices.mjs";
+import { extractDisposition } from "./lib/disposition.mjs";
 import { extractHolding, parseLineup } from "./lib/parse-lineup.mjs";
 import { formatReport, refreshLowerCourts } from "./lib/lower-court-refresh.mjs";
 import { refreshPending } from "./lib/pending.mjs";
@@ -234,6 +236,7 @@ async function main() {
       const slipAuthorLastName = listAuthorLastName(row.listAuthorCode);
       parsed = parseLineup(text, { slipAuthorLastName });
       parsed.holding = extractHolding(text);
+      parsed.disposition = extractDisposition(text);
     } catch (error) {
       readError = error.message;
     }
@@ -260,6 +263,7 @@ async function main() {
       lineupSentence: parsed?.lineupSentence ?? null,
       holding: parsed?.holding?.holding ?? null,
       holdingLead: parsed?.holding?.holdingLead ?? null,
+      disposition: parsed?.disposition?.disposition ?? null,
       split: parsed?.split ?? null,
       unanimous: parsed?.unanimous ?? null,
       recusalCount: parsed?.recusalCount ?? 0,
