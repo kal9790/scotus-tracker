@@ -150,3 +150,47 @@ export function agreement(cases) {
 export function termsIn(cases) {
   return [...new Set(cases.map((item) => item.term))].sort((a, b) => b - a);
 }
+
+// "all" keeps every opinion. A year keeps that October Term. Anything else is empty,
+// so a bad filter cannot fall through and show the unfiltered counts.
+export function casesForTerm(cases, termId) {
+  if (termId == null || termId === "" || termId === "all") return cases;
+  const term = Number(termId);
+  if (!Number.isInteger(term)) return [];
+  return cases.filter((item) => item.term === term);
+}
+
+function comparePairs(a, b, direction) {
+  if (a.rate !== b.rate) return direction * (a.rate - b.rate);
+  if (a.shared !== b.shared) return b.shared - a.shared;
+  if (a.a !== b.a) return a.a < b.a ? -1 : 1;
+  if (a.b !== b.b) return a.b < b.b ? -1 : 1;
+  return 0;
+}
+
+// Each unordered pair once. Highest is the largest share of agreement.
+// Pairs with no case in common are left out, so the rate is never 0/0.
+export function agreementPairs(matrix, limit = 5) {
+  const names = matrix?.names ?? [];
+  const pairs = [];
+  for (let i = 0; i < names.length; i += 1) {
+    for (let j = i + 1; j < names.length; j += 1) {
+      const cell = matrix.cells?.[names[i]]?.[names[j]];
+      if (!cell?.shared) continue;
+      const rate = cell.same / cell.shared;
+      if (!Number.isFinite(rate)) continue;
+      pairs.push({
+        a: names[i],
+        b: names[j],
+        same: cell.same,
+        shared: cell.shared,
+        rate,
+      });
+    }
+  }
+  return {
+    count: pairs.length,
+    highest: [...pairs].sort((a, b) => comparePairs(a, b, -1)).slice(0, limit),
+    lowest: [...pairs].sort((a, b) => comparePairs(a, b, 1)).slice(0, limit),
+  };
+}

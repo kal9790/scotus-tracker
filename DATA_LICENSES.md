@@ -59,13 +59,11 @@ License, as stated in law that covers these documents:
 
 Commercial use: yes. These are public-domain government works. A public site, including one that later charges money, can quote them and link to them. Say plainly that the site is not the Supreme Court.
 
-### Split-Vote Lean Score
+### Ideological lean
 
-`src/data/lean.json` is the output of an original model, the Split-Vote Lean Score, fit offline to the vote records in `src/data/cases.json`. Those votes come from the Court’s opinions. `npm run build` does not run the model. It only reads the JSON.
+The lean view is calculated at build time from the vote lineups in `src/data/cases.json`. Those votes come from the Court’s opinions. The page shows one score per justice for the selected October Term, an interval from leaving out one divided case at a time, and the number of divided cases used. It does not show issue-area scores, and it does not read an outside dataset.
 
-What the page shows: each justice’s score, the 95% credible interval, the issue-area scores, the case count, the terms, and the date the file was generated. A companion share of votes on the conservative side, and a second copy of pairwise agreement, stay in the file and are not drawn.
-
-The file does not contain Supreme Court Database rows, Martin-Quinn scores, or Oyez data. The methods note cites Martin & Quinn (2002) and the Supreme Court Database (Spaeth et al., Version 2026 Release 01) as validation comparisons. Those are citations. Their numbers are not copied into this repository.
+`src/data/lean.json` is an older offline model, the Split-Vote Lean Score, fit to the same kind of vote records. The site does not draw that file. The file does not contain Supreme Court Database rows, Martin-Quinn scores, or Oyez data.
 
 Commercial use: the scores are this project’s own summary of public-domain opinions. They are not a republication of the Supreme Court Database or of the Martin-Quinn scores.
 
