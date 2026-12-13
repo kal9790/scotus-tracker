@@ -201,6 +201,9 @@ function parseDispositionSentence(sentence, { keepDockets = false } = {}) {
   if (!sentence) return null;
   let text = scrubRunningHead(sentence.replace(/\s+/g, " ").trim());
   text = text.replace(/^\*+\s*/, "").replace(/\s*\*+$/, "").trim();
+  // Slip syllabi join two reporter lines with "&" rather than a semicolon:
+  // "45 F. 4th 359 & No. 22–1219, 62 F. 4th 621, vacated and remanded."
+  text = text.replace(/\s+&\s+(?=No\.)/gi, ", ");
   if (!text || text.length > 500) return null;
   if (/^(?:Held|Because|The|This|These|That|Under|We |But |Although|However|Petitioners|Respondents|Plaintiffs|In |To )\b/.test(text)) {
     return null;

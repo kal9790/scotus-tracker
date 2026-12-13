@@ -28,7 +28,9 @@ import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
 import { listAuthorLastName } from "../src/lib/justices.mjs";
 import { extractDisposition } from "./lib/disposition.mjs";
+import { parseIndex } from "./lib/opinion-index.mjs";
 import { extractHolding, parseLineup } from "./lib/parse-lineup.mjs";
+import { mergeRefreshedOpinion } from "./lib/preserve-lineup.mjs";
 import { formatReport, refreshLowerCourts } from "./lib/lower-court-refresh.mjs";
 import { refreshPending } from "./lib/pending.mjs";
 
@@ -46,34 +48,6 @@ const TERMS = [2022, 2023, 2024, 2025, 2026];
 const COURT = "https://www.supremecourt.gov";
 const USER_AGENT = "OctoberTermRefresh/0.1 (public record of Court opinions; educational)";
 const WORKERS = 4;
-
-function decodeHtml(value) {
-  return value
-    .replace(/<br\s*\/?>/gi, " ")
-    .replace(/<[^>]+>/g, " ")
-    .replace(/&nbsp;/g, " ")
-    .replace(/&amp;/g, "&")
-    .replace(/&quot;/g, '"')
-    .replace(/&#39;|&apos;/g, "'")
-    .replace(/&rsquo;|&#8217;/g, "'")
-    .replace(/&ldquo;|&#8220;/g, '"')
-    .replace(/&rdquo;|&#8221;/g, '"')
-    .replace(/&#(\d+);/g, (_, code) => String.fromCharCode(Number(code)))
-    .replace(/&#x([0-9a-f]+);/gi, (_, code) => String.fromCharCode(parseInt(code, 16)))
-    .replace(/\s+/g, " ")
-    .trim();
-}
-
-function parseDate(raw) {
-  const match = raw.match(/^(\d{1,2})\/(\d{1,2})\/(\d{2})$/);
-  if (!match) return null;
-  const month = Number(match[1]);
-  const day = Number(match[2]);
-  const year = 2000 + Number(match[3]);
-  if (month < 1 || month > 12 || day < 1 || day > 31) return null;
-  const iso = `${year}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
-  return iso;
-}
 
 function kindOf(docket, authorCode) {
   if (authorCode === "D") return "decree";
@@ -106,54 +80,31 @@ async function fetchText(url) {
   throw lastError;
 }
 
-function parseIndex(html, term) {
-  const rows = [];
-  const rowRe = /<tr>([\s\S]*?)<\/tr>/gi;
-  let rowMatch = rowRe.exec(html);
-  while (rowMatch) {
-    const row = rowMatch[1];
-    const link = row.match(/href=['"]([^'"]+\.pdf)['"]/i);
-    if (link && link[1].includes("/opinions/")) {
-      const cells = [...row.matchAll(/<td[^>]*>([\s\S]*?)<\/td>/gi)].map((cell) => decodeHtml(cell[1]));
-      if (cells.length >= 6) {
-        const docket = cells[2];
-        const name = cells[3];
-        const authorCode = cells[4];
-        const citation = cells[5];
-        const decided = parseDate(cells[1]);
-        if (docket && name && decided) {
-          const href = link[1].startsWith("http") ? link[1] : `${COURT}${link[1]}`;
-          rows.push({
-            term,
-            docket,
-            name,
-            decided,
-            citation,
-            listAuthorCode: authorCode,
-            pdfUrl: href,
-            listUrl: `${COURT}/opinions/slipopinion/${String(term).slice(-2)}`,
-          });
-        }
-      }
-    }
-    rowMatch = rowRe.exec(html);
-  }
-  return rows;
-}
-
 async function downloadPdf(url, file) {
   try {
     const existing = await readFile(file);
-    if (existing.length > 1000) return file;
+    if (existing.length > 1000 && existing.subarray(0, 5).toString() === "%PDF-") return file;
   } catch {
     // Not cached yet.
   }
-  const response = await fetch(url, { headers: { "User-Agent": USER_AGENT } });
-  if (!response.ok) throw new Error(`${response.status} for ${url}`);
-  const bytes = Buffer.from(await response.arrayBuffer());
-  await mkdir(path.dirname(file), { recursive: true });
-  await writeFile(file, bytes);
-  return file;
+  let lastError = null;
+  for (let attempt = 1; attempt <= 3; attempt += 1) {
+    try {
+      const response = await fetch(url, { headers: { "User-Agent": USER_AGENT } });
+      if (!response.ok) throw new Error(`${response.status} for ${url}`);
+      const bytes = Buffer.from(await response.arrayBuffer());
+      if (bytes.length < 1000 || bytes.subarray(0, 5).toString() !== "%PDF-") {
+        throw new Error(`Not a PDF (${bytes.length} bytes) for ${url}`);
+      }
+      await mkdir(path.dirname(file), { recursive: true });
+      await writeFile(file, bytes);
+      return file;
+    } catch (error) {
+      lastError = error;
+      await new Promise((resolve) => setTimeout(resolve, 400 * attempt));
+    }
+  }
+  throw lastError;
 }
 
 async function pdfText(file) {
@@ -179,6 +130,23 @@ async function mapPool(items, limit, worker) {
 
 function docketKey(docket) {
   return docket.toLowerCase().replace(/\s+/g, "");
+}
+
+function priorOpinions(previous) {
+  const byKey = new Map();
+  for (const item of previous) {
+    const key = `${item.term}:${docketKey(item.docket)}`;
+    const list = byKey.get(key) ?? [];
+    list.push(item);
+    byKey.set(key, list);
+  }
+  return byKey;
+}
+
+function priorOpinion(byKey, row) {
+  const matches = byKey.get(`${row.term}:${docketKey(row.docket)}`) ?? [];
+  if (matches.length === 1) return matches[0];
+  return matches.find((item) => item.decided === row.decided) ?? null;
 }
 
 async function main() {
@@ -223,6 +191,8 @@ async function main() {
   }
 
   console.log(`Reading ${indexed.length} PDFs (${WORKERS} at a time). Cached files are reused.`);
+  const saved = priorOpinions(previous);
+  const preserved = [];
   let done = 0;
   const cases = await mapPool(indexed, WORKERS, async (row) => {
     const idBase = `ot${row.term}-${slugDocket(row.docket)}`;
@@ -244,7 +214,7 @@ async function main() {
     if (done % 25 === 0 || done === indexed.length) {
       console.log(`  ${done} / ${indexed.length}`);
     }
-    return {
+    const refreshed = {
       id: idBase,
       term: row.term,
       docket: row.docket,
@@ -269,7 +239,24 @@ async function main() {
       recusalCount: parsed?.recusalCount ?? 0,
       justices: parsed?.justices ?? null,
     };
+    const merged = mergeRefreshedOpinion(priorOpinion(saved, row), refreshed, {
+      nonOpinionDecree: parsed?.disposition?.disposition === "Decree entered",
+    });
+    if (merged.preserved) {
+      preserved.push({ docket: refreshed.docket, name: refreshed.name, reason: merged.reason });
+    }
+    return merged.opinion;
   });
+
+  for (const item of preserved) {
+    const why = item.reason === "decree"
+      ? "the linked PDF is a decree, not the opinion, so the opinion PDF stays"
+      : item.reason === "syllabus"
+        ? "the linked PDF has no syllabus holding, so the saved holding stays"
+        : "the linked PDF did not yield a confirmed lineup, so the saved lineup stays";
+    const kept = item.reason === "syllabus" ? "syllabus text" : "confirmed lineup";
+    console.log(`Kept the ${kept} for ${item.docket} ${item.name}; ${why}.`);
+  }
 
   const seen = new Map();
   for (const item of cases) {

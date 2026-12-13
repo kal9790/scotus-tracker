@@ -53,6 +53,17 @@ Roberts, C. J., delivered the opinion of the Court.
   );
 });
 
+test("an ampersand between two slip-opinion reporter lines is still one result", () => {
+  const text = `
+Syllabus
+No. 22–451, 45 F. 4th 359 & No. 22–1219, 62 F. 4th 621, vacated and
+remanded.
+Roberts, C. J., delivered the opinion of the Court, in which Thomas,
+Alito, Gorsuch, Kavanaugh, and Barrett, JJ., joined.
+`;
+  assert.equal(extractDisposition(text).disposition, "Vacated and remanded");
+});
+
 test("two reporter citations with one result collapse to that result", () => {
   const text = `
 Syllabus

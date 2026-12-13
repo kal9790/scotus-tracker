@@ -83,9 +83,29 @@ function stripRunningHeads(text) {
 
 // Running captions look like "586 COX COMMUNICATIONS, INC. v. SONY MUSIC
 // ENTERTAINMENT". This walks out from each "v." instead of using a regex
-// that can choke on a long opinion.
+// that can choke on a long opinion. Slip syllabi set justice names in
+// capitals too, and "Syllabus" is removed before this runs, so a caption
+// can sit against the lineup: "… v. OSSEO … ROBERTS, C. J., delivered".
+// That lineup is not part of the caption.
+const CAPTION_CHAR = /[A-Z0-9&'’./,\u00C0-\u00D6\u00D8-\u00DE-]/;
+
+function isCaptionWord(token) {
+  return /^(?:[A-Z\u00C0-\u00D6\u00D8-\u00DE]{2,}[A-Z0-9&'’./\u00C0-\u00D6\u00D8-\u00DE-]*|[A-Z]\.)$/.test(token);
+}
+
+function isSlipLineupStart(text, index) {
+  return /^[A-Z][A-Za-z'’-]{1,24},\s+(?:C\.\s*J\.|J\.),/.test(text.slice(index));
+}
+
+// ", J.," and ", C. J.," mark a vote. They are not initials in a case name.
+function isSlipLineupRole(text, tokenStart, token) {
+  if (token !== "J." && token !== "C.") return false;
+  const before = text.slice(0, tokenStart);
+  if (token === "J." && /,\s*C\.\s*$/.test(before)) return true;
+  return /,\s*$/.test(before);
+}
+
 function stripCaptions(text) {
-  const isWord = (token) => /^(?:[A-Z]{2,}[A-Z0-9&'’./-]*|[A-Z]\.)$/.test(token);
   let out = "";
   let i = 0;
   while (i < text.length) {
@@ -102,19 +122,21 @@ function stripCaptions(text) {
       while (q >= i && text[q] === " ") q -= 1;
       if (q < i) break;
       const tokenEnd = q + 1;
-      while (q >= i && /[A-Z0-9&'’./,-]/.test(text[q])) q -= 1;
-      const token = text.slice(q + 1, tokenEnd).replace(/,+$/, "");
+      while (q >= i && CAPTION_CHAR.test(text[q])) q -= 1;
+      const tokenStart = q + 1;
+      const token = text.slice(tokenStart, tokenEnd).replace(/,+$/, "");
+      if (isSlipLineupRole(text, tokenStart, token)) break;
       if (/^\d{1,4}$/.test(token)) {
-        start = q + 1;
-        p = q + 1;
+        start = tokenStart;
+        p = tokenStart;
         continue;
       }
       // "Part II–B." sits immediately before a running caption. The "B."
       // is the part letter, not the start of the case name.
       if (/^[A-Z]\.$/.test(token) && (text[q] === "–" || text[q] === "—" || text[q] === "-")) break;
-      if (!isWord(token)) break;
-      start = q + 1;
-      p = q + 1;
+      if (!isCaptionWord(token)) break;
+      start = tokenStart;
+      p = tokenStart;
       left += 1;
     }
     let end = v + 4;
@@ -122,11 +144,12 @@ function stripCaptions(text) {
     let r = v + 4;
     while (right < 14 && r - v < 160) {
       while (r < text.length && text[r] === " ") r += 1;
+      if (isSlipLineupStart(text, r)) break;
       const tokenStart = r;
-      while (r < text.length && /[A-Z0-9&'’./,-]/.test(text[r])) r += 1;
+      while (r < text.length && CAPTION_CHAR.test(text[r])) r += 1;
       if (r === tokenStart) break;
       const token = text.slice(tokenStart, r).replace(/,+$/, "");
-      if (!isWord(token)) break;
+      if (!isCaptionWord(token)) break;
       end = r;
       right += 1;
     }
@@ -386,7 +409,9 @@ function classify(sentence) {
   if (/delivered the opinion for a unanimous court|filed an opinion for a unanimous court/.test(lower)) {
     return { kind: "unanimous", leads, joins };
   }
-  if (/delivered (?:the|an) opinion of the court/.test(lower)) {
+  // Slip opinions sometimes say "delivered the opinion for the Court"
+  // where the preliminary print says "of the Court". Same vote.
+  if (/delivered (?:the|an) opinion (?:of|for) the court/.test(lower)) {
     return { kind: "majority", leads, joins: majorityJoins(sentence) };
   }
   if (lower.includes("concurr") && lower.includes("dissent")) return { kind: "mixed", leads, joins };
