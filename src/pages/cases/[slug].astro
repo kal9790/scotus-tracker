@@ -2,8 +2,10 @@
 // One page per opinion. The file name [slug].astro means the address is
 // /cases/ot2024-24-43 and the slug comes from cases.json.
 import Base from "../../layouts/Base.astro";
+import BelowTheCourt from "../../components/BelowTheCourt.astro";
 import Lineup from "../../components/Lineup.astro";
 import cases from "../../data/cases.json";
+import lowerCourts from "../../data/lower-courts.json";
 import { authorBlurb, docketUrl, formatDate, kindLabel, termLabel, voteSummary } from "../../lib/format.mjs";
 
 export function getStaticPaths() {
@@ -16,6 +18,7 @@ export function getStaticPaths() {
 const { item } = Astro.props;
 const docket = docketUrl(item.docket);
 const lined = item.voteStatus === "complete" && item.justices;
+const lowerCourt = lowerCourts[item.docket] ?? null;
 ---
 <Base current="decisions" title={item.name}>
   <p class="fine"><a href="/">All decisions</a> · {termLabel(item.term)}</p>
@@ -81,6 +84,8 @@ const lined = item.voteStatus === "complete" && item.justices;
       </p>
     </section>
   )}
+
+  <BelowTheCourt record={lowerCourt} />
 
   <div class="links">
     <a href={item.pdfUrl}>Official opinion PDF</a>

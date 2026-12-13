@@ -27,6 +27,7 @@ import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
 import { listAuthorLastName } from "../src/lib/justices.mjs";
 import { extractHolding, parseLineup } from "./lib/parse-lineup.mjs";
+import { formatReport, refreshLowerCourts } from "./lib/lower-court-refresh.mjs";
 import { refreshPending } from "./lib/pending.mjs";
 
 const execFileAsync = promisify(execFile);
@@ -309,13 +310,21 @@ async function main() {
   console.log("Wrote src/data/cases.json");
   console.log(JSON.stringify(counts, null, 2));
 
+  let pending = null;
   try {
-    const pending = await refreshPending({ cases, asOf: meta.retrieved, root });
+    pending = await refreshPending({ cases, asOf: meta.retrieved, root });
     console.log(
       `Pending cases for October Term ${pending.term}: ${pending.pending.length} argued, ${pending.upcoming.length} not yet argued, ${pending.decided.length} already decided.`,
     );
   } catch (error) {
     console.error(`Argument calendars were not updated (${error.message}). The previous pending file was left in place.`);
+  }
+
+  try {
+    const lower = await refreshLowerCourts({ root, cases, pending });
+    console.log(formatReport(lower, cases, pending));
+  } catch (error) {
+    console.error(`Lower-court records were not updated (${error.message}). The previous lower-court file was left in place.`);
   }
 }
 

@@ -29,6 +29,21 @@ import { PORTRAITS } from "../lib/portraits.mjs";
     A case leaves the pending list when its opinion appears on the slip-opinion list. That list was last read on {meta.retrieved}.
   </p>
   <p>
+    The “Below the Court” section is the lower court named on the Supreme Court’s public docket:
+    the court, its case number, and the date of its decision.
+    When that court is a federal court of appeals other than the D.C. Circuit, or a federal district court,
+    the PDF is the copy in the
+    <a href="https://www.govinfo.gov/app/collection/uscourts">United States Courts Opinions (USCOURTS)</a>
+    collection on GovInfo. The Government Publishing Office hosts that collection for the Administrative Office of the U.S. Courts.
+    The D.C. Circuit does not deposit opinions there. Its PDFs are linked from the court’s own site,
+    <a href="https://media.cadc.uscourts.gov/opinions/">media.cadc.uscourts.gov</a>.
+    These records are works of the United States government. Copyright protection is not available for a work of the United States Government
+    (<a href="https://www.govinfo.gov/link/uscode/17/105">17 U.S.C. § 105</a>).
+    A state-court appeal, or a federal opinion that is not in those collections, is still shown with the docket’s court, number, and date.
+    The page says that no federal public-domain PDF was found. It does not link to a copy from anywhere else.
+    A PDF is linked only after that official address has been checked and returns the document.
+  </p>
+  <p>
     The <a href="/stats/lean">ideological lean</a> page reads <code>src/data/lean.json</code>.
     That file is the Split-Vote Lean Score, fit offline to this site’s own vote records from the Court’s opinions.
     The build does not run the model. The page cites Martin &amp; Quinn (2002) and the Supreme Court Database (Spaeth et al., Version 2026 Release 01) only as validation comparisons.

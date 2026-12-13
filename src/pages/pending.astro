@@ -1,6 +1,8 @@
 ---
 import Base from "../layouts/Base.astro";
+import BelowTheCourt from "../components/BelowTheCourt.astro";
 import pending from "../data/pending.json";
+import lowerCourts from "../data/lower-courts.json";
 import { docketUrl, formatDate, termLabel } from "../lib/format.mjs";
 
 function daysLabel(days) {
@@ -22,6 +24,8 @@ const count = pending.pending.length;
     Last updated {formatDate(pending.retrieved)}. Days pending are counted from the argument date through that day.
     The dates and names come from the Court’s argument calendars.
     When an opinion is posted, the case leaves this list and its page is on the decision list.
+    The lower court, its docket number, and its decision date come from the Supreme Court’s docket.
+    An opinion PDF is linked only when GovInfo or the D.C. Circuit actually has that document.
   </p>
 
   {count === 0 ? (
@@ -40,6 +44,7 @@ const count = pending.pending.length;
               <span>{item.sitting}</span>
             </p>
             {item.note && <p class="fine">{item.note}</p>}
+            <BelowTheCourt record={lowerCourts[item.docket] ?? null} compact />
           </li>
         );
       })}
@@ -59,6 +64,7 @@ const count = pending.pending.length;
               <span>Argued {formatDate(item.argued)}</span>
               <span>Decided {formatDate(item.decided)}</span>
             </p>
+            <BelowTheCourt record={lowerCourts[item.docket] ?? null} compact />
           </li>
         ))}
       </ul>
@@ -80,6 +86,7 @@ const count = pending.pending.length;
               <span>Set for {formatDate(item.argued)}</span>
               <span>{item.sitting}</span>
             </p>
+            <BelowTheCourt record={lowerCourts[item.docket] ?? null} compact />
           </li>
         ))}
       </ul>

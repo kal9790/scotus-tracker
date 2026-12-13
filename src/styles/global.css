@@ -299,6 +299,46 @@ blockquote.syllabus {
 .holding summary:hover { color: var(--brick); }
 .holding summary:focus { outline: 2px solid var(--navy-2); outline-offset: 2px; }
 
+.below {
+  margin: 1.3rem 0 0.2rem;
+  padding: 0.9rem 1rem 1rem;
+  background: var(--paper-2);
+  border: 1px solid var(--line);
+  border-left: 4px solid var(--gold);
+}
+.below h2 { margin: 0 0 0.45rem; }
+.below .fine { margin: 0.55rem 0 0; }
+.below.compact {
+  margin: 0.75rem 0 0;
+  padding: 0.7rem 0 0;
+  background: transparent;
+  border: 0;
+  border-top: 1px solid var(--line);
+  border-left: 0;
+}
+.below-kicker {
+  margin: 0 0 0.3rem;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--gold);
+}
+.below-opinions {
+  list-style: none;
+  margin: 0.55rem 0 0;
+  padding: 0;
+  display: grid;
+  gap: 0.4rem;
+}
+.below-opinions li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 0.6rem;
+  align-items: center;
+}
+.below-opinions a { font-weight: 650; }
+
 .links { display: flex; flex-wrap: wrap; gap: 0.6rem 1rem; margin-top: 1rem; }
 .links a {
   background: var(--navy);
