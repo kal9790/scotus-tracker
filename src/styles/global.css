@@ -165,6 +165,29 @@ input:focus, select:focus { outline: 2px solid var(--navy-2); outline-offset: 1p
   padding: 0.05rem 0.55rem;
   font-size: 0.82rem;
 }
+.disposition-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 0.6rem;
+  margin: 0.1rem 0 0.75rem;
+}
+.disposition-kicker {
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--gold);
+}
+.pill.disposition {
+  border-color: var(--gold);
+  background: #f7f1e4;
+  color: var(--navy);
+  font-weight: 650;
+  font-size: 0.92rem;
+  line-height: 1.35;
+  padding: 0.12rem 0.7rem;
+}
 .pill.split { background: var(--navy); color: white; border-color: var(--navy); }
 .pill.warn { background: #f8ece4; color: var(--brick); border-color: #e4c8bc; }
 .pill.quiet { background: transparent; }

@@ -34,6 +34,12 @@ function holdingClass(text) {
 <Base current="decisions" title={item.name}>
   <p class="fine"><a href="/">All decisions</a> · {termLabel(item.term)}</p>
   <h1>{item.name}</h1>
+  {item.disposition && (
+    <p class="disposition-line">
+      <span class="disposition-kicker">Disposition</span>
+      <span class="pill disposition">{item.disposition}</span>
+    </p>
+  )}
   <div class="meta-row">
     <span>No. {item.docket}</span>
     <span>Decided {formatDate(item.decided)}</span>

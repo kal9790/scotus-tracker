@@ -13,7 +13,7 @@
     "preview": "astro preview --host 0.0.0.0",
     "refresh": "node scripts/refresh-data.mjs",
     "refresh:lower": "node scripts/refresh-lower-courts.mjs",
-    "test": "node --test scripts/lib/parse-lineup.test.mjs scripts/lib/pending.test.mjs scripts/lib/lower-court.test.mjs src/lib/stats.test.mjs src/lib/lean.test.mjs"
+    "test": "node --test scripts/lib/parse-lineup.test.mjs scripts/lib/disposition.test.mjs scripts/lib/pending.test.mjs scripts/lib/lower-court.test.mjs src/lib/stats.test.mjs src/lib/lean.test.mjs"
   },
   "dependencies": {
     "astro": "^5.16.0"
