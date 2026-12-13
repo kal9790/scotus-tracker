@@ -114,9 +114,14 @@ test("eight of the ten syllabus edge cases are full lineups", () => {
   }
   assert.equal(byDocket.get("24-20").voteStatus, "unconfirmed");
   assert.equal(byDocket.get("24-5774").voteStatus, "unconfirmed");
-  assert.equal(cases.filter((item) => item.voteStatus === "complete").length, 220);
-  assert.equal(cases.filter((item) => item.kind === "merits" && item.voteStatus === "complete").length, 214);
-  assert.equal(cases.filter((item) => item.voteStatus === "unconfirmed").length, 2);
+  // New opinions raise these counts. A refresh must not drop a confirmed lineup.
+  const complete = cases.filter((item) => item.voteStatus === "complete");
+  assert.ok(complete.length >= 220, `complete lineups ${complete.length}`);
+  assert.ok(
+    complete.filter((item) => item.kind === "merits").length >= 214,
+    "confirmed merits lineups",
+  );
+  assert.ok(cases.filter((item) => item.voteStatus === "unconfirmed").length <= 2);
 });
 
 test("official court links are the ones that open in a new tab", () => {

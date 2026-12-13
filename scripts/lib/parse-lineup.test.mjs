@@ -782,3 +782,84 @@ Matthew B. Larsen argued the cause for petitioner.
   assert.match(result.note, /Kavanaugh/);
   assert.match(result.note, /Barrett/);
 });
+
+// Slip opinions print the lineup in capitals. The running caption sits
+// against that lineup once the "Syllabus" header is removed. These passages
+// are the Court's text, including the line break in "SOTOMAYOR" and the
+// "MUÑOZ" caption that used to swallow "GORSUCH, J."
+
+test("a capital-letter slip lineup survives the running caption glued in front of it", () => {
+  const text = `
+4 A. J. T. v. OSSEO AREA SCHOOLS, INDEPENDENT
+SCHOOL DIST. NO. 279
+Syllabus
+ROBERTS, C. J., delivered the opinion for a unanimous Court. THOMAS,
+J., filed a concurring opinion, in which KAVANAUGH, J., joined. SO-
+TOMAYOR, J., filed a concurring opinion, in which JACKSON, J., joined.
+CHIEF JUSTICE ROBERTS delivered the opinion of the Court.
+`;
+  const result = parseLineup(text, { slipAuthorLastName: "Roberts", docket: "24-249" });
+  const role = rolesOf(result);
+  assert.equal(result.voteStatus, "complete");
+  assert.equal(result.split, "9-0");
+  assert.equal(result.unanimous, true);
+  assert.equal(role.Roberts, "majority_author");
+  assert.equal(role.Thomas, "joined_and_concurred");
+  assert.equal(role.Kavanaugh, "joined_and_concurred");
+  assert.equal(role.Sotomayor, "joined_and_concurred");
+  assert.equal(role.Jackson, "joined_and_concurred");
+  assert.equal(role.Alito, "joined_majority");
+  assert.equal(role.Barrett, "joined_majority");
+});
+
+test("a caption between a justice's name and the verb does not drop that justice", () => {
+  const text = `
+BARRETT, J., delivered the opinion of the Court, in which ROBERTS,
+C. J., and THOMAS, ALITO, and KAVANAUGH, JJ., joined. GORSUCH, J.,
+4 DEPARTMENT OF STATE v. MUÑOZ
+Syllabus
+filed an opinion concurring in the judgment. SOTOMAYOR, J., filed a dis-
+senting opinion, in which KAGAN and JACKSON, JJ., joined.
+JUSTICE BARRETT delivered the opinion of the Court.
+`;
+  const result = parseLineup(text, { slipAuthorLastName: "Barrett", docket: "23-334" });
+  const role = rolesOf(result);
+  assert.equal(result.voteStatus, "complete");
+  assert.equal(result.split, "6-3");
+  assert.equal(role.Barrett, "majority_author");
+  assert.equal(role.Gorsuch, "concur_judgment");
+  assert.equal(role.Sotomayor, "dissent_author");
+  assert.equal(role.Kagan, "joined_dissent");
+  assert.equal(role.Jackson, "joined_dissent");
+  assert.equal(role.Roberts, "joined_majority");
+});
+
+test("a slip opinion that says delivered the opinion for the Court is a full lineup", () => {
+  const text = `
+6 UNITED STATES v. RAHIMI
+Syllabus
+ROBERTS, C. J., delivered the opinion for the Court, in which ALITO,
+SOTOMAYOR, KAGAN, GORSUCH, KAVANAUGH, BARRETT, and JACKSON, JJ.,
+joined. SOTOMAYOR, J., filed a concurring opinion, in which KAGAN, J.,
+joined. GORSUCH, J., KAVANAUGH, J., BARRETT, J., and JACKSON, J.,
+filed concurring opinions. THOMAS, J., filed a dissenting opinion.
+CHIEF JUSTICE ROBERTS delivered the opinion of the Court.
+`;
+  const result = parseLineup(text, { slipAuthorLastName: "Roberts", docket: "22-915" });
+  const role = rolesOf(result);
+  const wrote = Object.fromEntries(result.justices.map((justice) => [justice.lastName, justice.wrote]));
+  assert.equal(result.voteStatus, "complete");
+  assert.equal(result.split, "8-1");
+  assert.equal(result.unanimous, false);
+  assert.equal(role.Roberts, "majority_author");
+  assert.equal(role.Thomas, "dissent_author");
+  assert.equal(role.Alito, "joined_majority");
+  assert.equal(role.Sotomayor, "joined_and_concurred");
+  assert.equal(role.Kagan, "joined_and_concurred");
+  assert.equal(wrote.Kagan, false);
+  assert.equal(role.Gorsuch, "joined_and_concurred");
+  assert.equal(wrote.Gorsuch, true);
+  assert.equal(role.Kavanaugh, "joined_and_concurred");
+  assert.equal(role.Barrett, "joined_and_concurred");
+  assert.equal(role.Jackson, "joined_and_concurred");
+});
