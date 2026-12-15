@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { mergeRefreshedOpinion } from "./preserve-lineup.mjs";
+import { mergeRefreshedOpinion, readFailureWarning } from "./preserve-lineup.mjs";
 
 const confirmed = {
   id: "ot2023-141-orig",
@@ -122,6 +122,108 @@ test("a slip opinion with no syllabus holding keeps the saved holding", () => {
   assert.equal(merged.opinion.pdfUrl, next.pdfUrl);
   assert.equal(merged.opinion.holding, previous.holding);
   assert.equal(merged.opinion.disposition, "Vacated and remanded");
+});
+
+test("a failed PDF read keeps an unconfirmed lineup instead of marking it unread", () => {
+  const previous = {
+    ...confirmed,
+    docket: "24-20",
+    name: "Fuld v. Palestine Liberation Organization",
+    pdfUrl: "https://www.supremecourt.gov/opinions/24pdf/24-20_f2bh.pdf",
+    voteStatus: "unconfirmed",
+    note: "The syllabus passage does not account for Gorsuch. Those votes are left blank rather than guessed.",
+    lineupSentence: "ROBERTS, C. J., delivered the opinion of the Court, in which ALITO, SOTOMAYOR, KAGAN, KAVANAUGH, BARRETT, and JACKSON, JJ., joined.",
+    split: null,
+    unanimous: null,
+    justices: null,
+  };
+  const next = {
+    ...previous,
+    pdfUrl: "https://www.supremecourt.gov/opinions/24pdf/606us1r52_3eah.pdf",
+    voteStatus: "unread",
+    note: "The opinion PDF could not be read on this run, so no votes were filled in.",
+    lineupSentence: null,
+    holding: null,
+    holdingLead: null,
+    disposition: null,
+    justices: null,
+    citation: "606 U.S. 1",
+  };
+  const merged = mergeRefreshedOpinion(previous, next);
+  assert.equal(merged.preserved, true);
+  assert.equal(merged.reason, "unread");
+  assert.equal(merged.opinion.voteStatus, "unconfirmed");
+  assert.equal(merged.opinion.note, previous.note);
+  assert.equal(merged.opinion.lineupSentence, previous.lineupSentence);
+  assert.equal(merged.opinion.pdfUrl, previous.pdfUrl);
+  assert.equal(merged.opinion.holding, previous.holding);
+  assert.equal(merged.opinion.disposition, previous.disposition);
+  assert.equal(merged.opinion.citation, "606 U.S. 1");
+  assert.equal(merged.opinion.name, previous.name);
+  const warning = readFailureWarning({
+    docket: next.docket,
+    name: next.name,
+    detail: "Not a PDF (42 bytes) for https://www.supremecourt.gov/opinions/24pdf/606us1r52_3eah.pdf",
+    keptStatus: merged.opinion.voteStatus,
+  });
+  assert.match(warning, /24-20/);
+  assert.match(warning, /Fuld v\. Palestine Liberation Organization/);
+  assert.match(warning, /Kept the saved unconfirmed record/);
+  assert.match(warning, /Not a PDF/);
+});
+
+test("a failed PDF read keeps an unsigned opinion and a confirmed lineup", () => {
+  const unsigned = {
+    ...confirmed,
+    docket: "24-656",
+    name: "TikTok Inc. v. Garland",
+    voteStatus: "unsigned",
+    justices: null,
+    split: null,
+    unanimous: null,
+  };
+  const failed = {
+    ...unsigned,
+    voteStatus: "unread",
+    note: "The opinion PDF could not be read on this run, so no votes were filled in.",
+    holding: null,
+    justices: null,
+  };
+  const keptUnsigned = mergeRefreshedOpinion(unsigned, failed);
+  assert.equal(keptUnsigned.reason, "unread");
+  assert.equal(keptUnsigned.opinion.voteStatus, "unsigned");
+  assert.equal(keptUnsigned.opinion.holding, unsigned.holding);
+  assert.equal(keptUnsigned.opinion.pdfUrl, unsigned.pdfUrl);
+
+  const keptConfirmed = mergeRefreshedOpinion(confirmed, {
+    ...confirmed,
+    pdfUrl: "https://www.supremecourt.gov/opinions/25pdf/new-file.pdf",
+    voteStatus: "unread",
+    note: "The opinion PDF could not be read on this run, so no votes were filled in.",
+    justices: null,
+    split: null,
+  });
+  assert.equal(keptConfirmed.reason, "unread");
+  assert.equal(keptConfirmed.opinion.voteStatus, "complete");
+  assert.equal(keptConfirmed.opinion.pdfUrl, confirmed.pdfUrl);
+  assert.equal(keptConfirmed.opinion.split, "5-4");
+  assert.equal(keptConfirmed.opinion.justices[0].lastName, "Jackson");
+});
+
+test("a failed PDF read with no saved case stays unread", () => {
+  const next = {
+    ...confirmed,
+    voteStatus: "unread",
+    justices: null,
+    note: "The opinion PDF could not be read on this run, so no votes were filled in.",
+  };
+  const merged = mergeRefreshedOpinion(null, next);
+  assert.equal(merged.preserved, false);
+  assert.equal(merged.opinion.voteStatus, "unread");
+  assert.match(
+    readFailureWarning({ docket: next.docket, name: next.name, detail: "fetch failed", keptStatus: null }),
+    /No saved record/,
+  );
 });
 
 test("a case that was not confirmed takes the new PDF", () => {

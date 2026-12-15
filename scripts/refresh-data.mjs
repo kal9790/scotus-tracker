@@ -28,9 +28,9 @@ import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
 import { listAuthorLastName } from "../src/lib/justices.mjs";
 import { extractDisposition } from "./lib/disposition.mjs";
-import { parseIndex } from "./lib/opinion-index.mjs";
+import { indexTermYear, parseIndex } from "./lib/opinion-index.mjs";
 import { extractHolding, parseLineup } from "./lib/parse-lineup.mjs";
-import { mergeRefreshedOpinion } from "./lib/preserve-lineup.mjs";
+import { mergeRefreshedOpinion, readFailureWarning } from "./lib/preserve-lineup.mjs";
 import { formatReport, refreshLowerCourts } from "./lib/lower-court-refresh.mjs";
 import { refreshPending } from "./lib/pending.mjs";
 
@@ -132,6 +132,18 @@ function docketKey(docket) {
   return docket.toLowerCase().replace(/\s+/g, "");
 }
 
+function readFailureDetail(error) {
+  const parts = [error?.message || String(error)];
+  const cause = error?.cause;
+  if (cause?.code) parts.push(cause.code);
+  else if (cause?.message && cause.message !== error.message) parts.push(cause.message);
+  if (error?.stderr) {
+    const stderr = String(error.stderr).trim().split("\n")[0];
+    if (stderr) parts.push(stderr);
+  }
+  return parts.filter(Boolean).join(": ");
+}
+
 function priorOpinions(previous) {
   const byKey = new Map();
   for (const item of previous) {
@@ -176,6 +188,11 @@ async function main() {
     process.stdout.write(`Index for October Term ${term}... `);
     try {
       const html = await fetchText(url);
+      const pageTerm = indexTermYear(html);
+      if (pageTerm !== null && pageTerm !== term) {
+        console.log(`kept the previous file (the page is titled for October Term ${pageTerm})`);
+        continue;
+      }
       const rows = parseIndex(html, term);
       console.log(`${rows.length} opinions`);
       indexed.push(...rows);
@@ -193,6 +210,7 @@ async function main() {
   console.log(`Reading ${indexed.length} PDFs (${WORKERS} at a time). Cached files are reused.`);
   const saved = priorOpinions(previous);
   const preserved = [];
+  const failedReads = [];
   let done = 0;
   const cases = await mapPool(indexed, WORKERS, async (row) => {
     const idBase = `ot${row.term}-${slugDocket(row.docket)}`;
@@ -208,7 +226,7 @@ async function main() {
       parsed.holding = extractHolding(text);
       parsed.disposition = extractDisposition(text);
     } catch (error) {
-      readError = error.message;
+      readError = readFailureDetail(error);
     }
     done += 1;
     if (done % 25 === 0 || done === indexed.length) {
@@ -239,14 +257,32 @@ async function main() {
       recusalCount: parsed?.recusalCount ?? 0,
       justices: parsed?.justices ?? null,
     };
-    const merged = mergeRefreshedOpinion(priorOpinion(saved, row), refreshed, {
+    const prior = priorOpinion(saved, row);
+    const merged = mergeRefreshedOpinion(prior, refreshed, {
       nonOpinionDecree: parsed?.disposition?.disposition === "Decree entered",
     });
-    if (merged.preserved) {
+    if (merged.preserved && merged.reason !== "unread") {
       preserved.push({ docket: refreshed.docket, name: refreshed.name, reason: merged.reason });
+    }
+    if (readError) {
+      const keptStatus = merged.reason === "unread"
+        ? merged.opinion.voteStatus
+        : prior?.voteStatus === "unread"
+          ? "unread"
+          : null;
+      failedReads.push({
+        docket: refreshed.docket,
+        name: refreshed.name,
+        detail: readError,
+        keptStatus,
+      });
     }
     return merged.opinion;
   });
+
+  for (const item of failedReads) {
+    console.warn(readFailureWarning(item));
+  }
 
   for (const item of preserved) {
     const why = item.reason === "decree"

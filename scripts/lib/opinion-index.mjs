@@ -45,6 +45,15 @@ function parseDate(raw) {
   return `${year}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
 }
 
+// The slip-opinion URL for one term has, once, come back as another term's
+// page (same table, title still naming that other term). The title is how
+// the caller tells those apart.
+export function indexTermYear(html) {
+  const title = String(html ?? "").match(/<title>([^<]*)<\/title>/i)?.[1] ?? "";
+  const year = title.match(/\b(20\d{2})\b/);
+  return year ? Number(year[1]) : null;
+}
+
 export function parseIndex(html, term) {
   const rows = [];
   const rowRe = /<tr>([\s\S]*?)<\/tr>/gi;
