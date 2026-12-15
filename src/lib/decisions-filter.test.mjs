@@ -124,6 +124,13 @@ test("eight of the ten syllabus edge cases are full lineups", () => {
   assert.ok(cases.filter((item) => item.voteStatus === "unconfirmed").length <= 2);
 });
 
+test("an empty filter says so, and still counts what is showing", () => {
+  assert.equal(
+    resultLine(0, cases.length, { justice: "", role: "" }),
+    `Showing 0 of ${cases.length} opinions. No opinions match. Try fewer words or clear the filters.`,
+  );
+});
+
 test("official court links are the ones that open in a new tab", () => {
   assert.equal(isOfficialCourtUrl("https://www.supremecourt.gov/opinions/slipopinion/25"), true);
   assert.equal(isOfficialCourtUrl("https://www.govinfo.gov/app/collection/uscourts"), true);

@@ -1,7 +1,7 @@
 ---
 import Base from "../../layouts/Base.astro";
 import cases from "../../data/cases.json";
-import { formatDate, formatPercent, formatSplit, termLabel } from "../../lib/format.mjs";
+import { formatDate, formatPercent, formatSplit, termLabel, votePillClass } from "../../lib/format.mjs";
 import { justiceProfile } from "../../lib/justice-profile.mjs";
 import { JUSTICES, justicePath } from "../../lib/justices.mjs";
 import { formatLeanScore, leanDomain } from "../../lib/lean.mjs";
@@ -40,7 +40,7 @@ function pairHref(other) {
 }
 ---
 <Base current="stats" title={justice.fullName}>
-  <p class="fine"><a href="/stats">All stats</a></p>
+  <p class="fine crumb"><a href="/stats">All stats</a></p>
   <header class="justice-hero">
     {portrait?.src ? (
       <img src={portrait.src} alt="" width="112" height="112" />
@@ -146,7 +146,7 @@ function pairHref(other) {
               <div class="card-top">
                 <span>{formatDate(item.decided)}</span>
                 <span>{termLabel(item.term)}</span>
-                <span class:list={["pill", item.split ? "split" : "warn"]}>{item.split ? formatSplit(item.split) : "No single split"}</span>
+                <span class:list={["pill", votePillClass(item)]}>{item.split ? formatSplit(item.split) : "No single split"}</span>
                 {item.role === "judgment_author" && <span class="pill quiet">Judgment announced</span>}
               </div>
               <a class="case-name" href={`/cases/${item.id}`}>{item.name}</a>

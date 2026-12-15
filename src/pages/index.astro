@@ -12,7 +12,7 @@ import {
   ROLE_OPTIONS,
   splitChoices,
 } from "../lib/decisions-filter.mjs";
-import { authorBlurb, formatDate, formatSplit, kindLabel, opinionAuthorName, termLabel, voteSummary } from "../lib/format.mjs";
+import { cardAuthorNote, formatCitation, formatDate, formatSplit, kindLabel, opinionAuthorName, termLabel, votePillClass, voteSummary } from "../lib/format.mjs";
 import { JUSTICES } from "../lib/justices.mjs";
 import { termsIn } from "../lib/stats.mjs";
 
@@ -25,16 +25,24 @@ const decisionIndex = JSON.stringify(cases.map((item) => decisionFacets(item, lo
 ---
 <Base current="decisions" title="Decisions">
   <h1>Decisions</h1>
-  <p class="lede">
-    A plain list of opinions from the Supreme Court’s slip-opinion pages for October Terms 2022 through {latest}.
-    When the official syllabus says how each justice voted, that lineup is shown on the case page.
-    When it does not, the case is marked. Nothing here is guessed.
-  </p>
-  <p class="fine">
-    An October Term starts the first Monday of October and runs into the next summer.
-    {termLabel(latest)} has {latestCases.length} {latestCases.length === 1 ? "entry" : "entries"} on the Court’s list
-    as of {formatDate(meta.retrieved)}. The list was read from supremecourt.gov on that date.
-  </p>
+  <details class="about-list" open>
+    <summary>About this list</summary>
+    <p class="lede">
+      A plain list of opinions from the Supreme Court’s slip-opinion pages for October Terms 2022 through {latest}.
+      When the official syllabus says how each justice voted, that lineup is shown on the case page.
+      When it does not, the case is marked. Nothing here is guessed.
+    </p>
+    <p class="fine">
+      An October Term starts the first Monday of October and runs into the next summer.
+      {termLabel(latest)} has {latestCases.length} {latestCases.length === 1 ? "entry" : "entries"} on the Court’s list
+      as of {formatDate(meta.retrieved)}. The list was read from supremecourt.gov on that date.
+    </p>
+  </details>
+  <script is:inline>
+    if (window.matchMedia("(max-width: 560px)").matches) {
+      document.querySelector(".about-list")?.removeAttribute("open");
+    }
+  </script>
   {pending.pending.length > 0 && (
     <p class="callout">
       <a href="/pending">{pending.pending.length} {pending.pending.length === 1 ? "case" : "cases"} pending</a>
@@ -87,6 +95,27 @@ const decisionIndex = JSON.stringify(cases.map((item) => decisionFacets(item, lo
       </select>
     </label>
   </form>
+  <details class="pill-legend">
+    <summary>What the labels on each card mean</summary>
+    <ul>
+      <li>
+        <span class="pill author">Kavanaugh</span>
+        <span>The justice who wrote the opinion, as named in the syllabus or on the Court’s opinion list. Unsigned opinions say <em>Per curiam</em>.</span>
+      </li>
+      <li>
+        <span class="pill split">6–3</span>
+        <span>The vote split from the syllabus lineup. The first number is the majority. An outlined pill, such as 9–0, is unanimous. A filled pill is a divided Court.</span>
+      </li>
+      <li>
+        <span class="pill warn">Votes not listed</span>
+        <span>The syllabus does not say how each justice voted. This is not the same as unanimous. <span class="pill warn">Lineup not confirmed</span> means the lineup sentence could not be read safely.</span>
+      </li>
+      <li>
+        <span class="pill quiet">Argued case</span>
+        <span>The kind of entry on the Court’s list: argued case, application, original case, or decree.</span>
+      </li>
+    </ul>
+  </details>
   <div id="filter-banner" class="filter-banner" hidden>
     <p id="filter-summary"></p>
     <div class="banner-actions">
@@ -108,23 +137,26 @@ const decisionIndex = JSON.stringify(cases.map((item) => decisionFacets(item, lo
   <script id="decision-index" type="application/json" is:inline set:html={decisionIndex}></script>
 
   <ul class="case-list">
-    {cases.map((item) => (
-      <li class="case-card" data-id={item.id}>
-        <div class="card-top">
-          <span>{formatDate(item.decided)}</span>
-          <span>{termLabel(item.term)}</span>
-          <span class="pill author">{opinionAuthorName(item)}</span>
-          <span class:list={["pill", item.split ? "split" : "warn"]}>{voteSummary(item)}</span>
-          <span class="pill quiet">{kindLabel(item.kind)}</span>
-        </div>
-        <a class="case-name" href={`/cases/${item.id}`}>{item.name}</a>
-        <div class="meta-row">
-          <span>No. {item.docket}</span>
-          {item.citation && <span>{item.citation}</span>}
-          <span>{authorBlurb(item)}</span>
-        </div>
-      </li>
-    ))}
+    {cases.map((item) => {
+      const note = cardAuthorNote(item);
+      return (
+        <li class="case-card" data-id={item.id}>
+          <div class="card-top">
+            <span>{formatDate(item.decided)}</span>
+            <span>{termLabel(item.term)}</span>
+            <span class="pill author">{opinionAuthorName(item)}</span>
+            <span class:list={["pill", votePillClass(item)]}>{voteSummary(item)}</span>
+            <span class="pill quiet">{kindLabel(item.kind)}</span>
+          </div>
+          <a class="case-name" href={`/cases/${item.id}`}>{item.name}</a>
+          <div class="meta-row">
+            <span>No. {item.docket}</span>
+            {item.citation && <span>{formatCitation(item.citation)}</span>}
+            {note && <span>{note}</span>}
+          </div>
+        </li>
+      );
+    })}
   </ul>
 </Base>
 

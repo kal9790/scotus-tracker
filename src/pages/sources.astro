@@ -1,6 +1,7 @@
 ---
 import Base from "../layouts/Base.astro";
 import meta from "../data/meta.json";
+import { formatDate } from "../lib/format.mjs";
 import { courtLinkProps } from "../lib/links.mjs";
 import { PORTRAITS } from "../lib/portraits.mjs";
 ---
@@ -10,13 +11,13 @@ import { PORTRAITS } from "../lib/portraits.mjs";
     This site uses the Supreme Court’s own opinion lists, opinion PDFs, and argument calendars, plus official portraits of the justices.
     The lean scores are calculated from those same vote lineups.
     It does not copy case summaries or logos from other websites.
-    The longer notes, including what would block a paid version of the site, are in the file <code>DATA_LICENSES.md</code> in the project.
+    The longer notes, including what would block a paid version of the site, are in <a href="https://github.com/kal9790/scotus-tracker/blob/main/DATA_LICENSES.md">DATA_LICENSES.md</a>.
   </p>
 
   <h2>What is used</h2>
   <p>
     <a href="https://www.supremecourt.gov/opinions/slipopinion/25" {...courtLinkProps("https://www.supremecourt.gov/opinions/slipopinion/25")}>Slip opinions of the Supreme Court of the United States</a>,
-    for October Terms {meta.terms.join(", ")}. The list was last read on {meta.retrieved}.
+    for October Terms {meta.terms.join(", ")}. The list was last read on {formatDate(meta.retrieved)}.
     For each opinion the site keeps the case name, docket number, decision date, U.S. Reports citation,
     the author mark printed on the Court’s list, and a link to the official PDF.
     When the syllabus prints a vote lineup, that one sentence is copied onto the case page and shown as a compact lineup.
@@ -28,7 +29,7 @@ import { PORTRAITS } from "../lib/portraits.mjs";
     <a href="https://www.supremecourt.gov/oral_arguments/calendarsandlists.aspx" {...courtLinkProps("https://www.supremecourt.gov/oral_arguments/calendarsandlists.aspx")}>argument calendars</a>
     for the current October Term. Each monthly PDF is a U.S. government work, the same as the slip opinions.
     The site keeps the case name, docket number, argument date, and sitting. It does not copy the calendar’s design.
-    A case leaves the pending list when its opinion appears on the slip-opinion list. That list was last read on {meta.retrieved}.
+    A case leaves the pending list when its opinion appears on the slip-opinion list. That list was last read on {formatDate(meta.retrieved)}.
   </p>
   <p>
     The “Below the Court” section is the lower court named on the Supreme Court’s public docket:

@@ -4,6 +4,7 @@ import StatsChrome from "../../components/StatsChrome.astro";
 import cases from "../../data/cases.json";
 import { decisionsHref } from "../../lib/decisions-filter.mjs";
 import { formatPercent, termLabel } from "../../lib/format.mjs";
+import { cellStyle } from "../../lib/heat.mjs";
 import { JUSTICES, justicePath } from "../../lib/justices.mjs";
 import { initialsFor, portraitFor } from "../../lib/portraits.mjs";
 import { agreement, agreementPairs, casesForTerm, lineupCases, termsIn } from "../../lib/stats.mjs";
@@ -32,18 +33,6 @@ const justices = JUSTICES.map((justice) => ({
   initials: initialsFor(justice.fullName),
 }));
 
-function cellStyle(same, shared) {
-  if (!shared) return "background:#f7f4ee;color:#5c6675";
-  const rate = same / shared;
-  if (!Number.isFinite(rate)) return "background:#f7f4ee;color:#5c6675";
-  const t = Math.max(0, Math.min(1, (rate - 0.4) / 0.6));
-  const red = Math.round(243 - t * (243 - 27));
-  const green = Math.round(239 - t * (239 - 51));
-  const blue = Math.round(230 - t * (230 - 88));
-  const color = t > 0.72 ? "#f7f3ea" : "#1c2430";
-  return `background:rgb(${red},${green},${blue});color:${color}`;
-}
-
 function pairLabel(same, shared) {
   const rate = shared ? same / shared : null;
   return `${formatPercent(rate)} · ${same} of ${shared} cases`;
@@ -69,6 +58,9 @@ function pairLabel(same, shared) {
           {view.label} has no argued case with a full lineup, so there are no agreement rates.
         </p>
       ) : (
+        <>
+        <p class="scroll-hint">Swipe sideways to see all nine justices.</p>
+        <div class="scroll-clip">
         <div class="scroll">
           <table class="heat">
             <caption class="sr-only">
@@ -128,6 +120,8 @@ function pairLabel(same, shared) {
             </tbody>
           </table>
         </div>
+        </div>
+        </>
       )}
 
       {view.lined > 0 && view.pairs.count === 0 ? (

@@ -5,7 +5,7 @@
 // is only "in part" keeps a marker. Mixed votes and recusals are not
 // forced into either group.
 import { formatSplit, roleLabel } from "../lib/format.mjs";
-import { justicePath } from "../lib/justices.mjs";
+import { JUSTICES, justicePath } from "../lib/justices.mjs";
 import { initialsFor, portraitFor } from "../lib/portraits.mjs";
 import { sideOf } from "../lib/stats.mjs";
 
@@ -51,6 +51,19 @@ const aside = [
 ].filter((group) => group.people.length > 0);
 
 const tally = item.split ? formatSplit(item.split) : "No single split";
+const byLast = new Map(people.map((justice) => [justice.lastName, justice]));
+const sideWord = {
+  with: "majority",
+  against: "dissent",
+  mixed: "both sides",
+  out: "did not participate",
+};
+const marks = JUSTICES.map((justice) => {
+  const vote = byLast.get(justice.lastName);
+  const side = vote ? sideOf(vote.role) : "out";
+  const key = side === "with" || side === "against" || side === "mixed" ? side : "out";
+  return { lastName: justice.lastName, side: key, label: sideWord[key] };
+});
 ---
 
 <section class="lineup" aria-label="Vote lineup">
@@ -58,6 +71,13 @@ const tally = item.split ? formatSplit(item.split) : "No single split";
     <p class="lineup-tally">{tally}</p>
     <p class="fine">Concurrences, including concurrences in the judgment, count with the majority.</p>
   </div>
+  <ol class="split-bar" aria-label="Votes in seniority order">
+    {marks.map((mark) => (
+      <li class={mark.side} title={`${mark.lastName}, ${mark.label}`}>
+        <span class="sr-only">{mark.lastName}, {mark.label}</span>
+      </li>
+    ))}
+  </ol>
   <div class:list={["lineup-groups", groups.length < 2 && "solo"]}>
     {groups.map((group) => (
       <div class:list={["lineup-group", group.key]}>

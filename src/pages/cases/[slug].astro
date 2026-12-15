@@ -6,7 +6,7 @@ import BelowTheCourt from "../../components/BelowTheCourt.astro";
 import Lineup from "../../components/Lineup.astro";
 import cases from "../../data/cases.json";
 import lowerCourts from "../../data/lower-courts.json";
-import { authorBlurb, docketUrl, formatDate, kindLabel, opinionAuthorName, termLabel, voteSummary } from "../../lib/format.mjs";
+import { authorBlurb, docketUrl, formatCitation, formatDate, kindLabel, opinionAuthorName, termLabel, votePillClass, voteSummary } from "../../lib/format.mjs";
 import { justicePath } from "../../lib/justices.mjs";
 import { courtLinkProps } from "../../lib/links.mjs";
 
@@ -38,7 +38,7 @@ function holdingClass(text) {
 }
 ---
 <Base current="decisions" title={item.name}>
-  <p class="fine"><a href="/">All decisions</a> · {termLabel(item.term)}</p>
+  <p class="fine crumb"><a href="/">All decisions</a> · {termLabel(item.term)}</p>
   <h1>{item.name}</h1>
   {item.disposition && (
     <p class="disposition-line">
@@ -49,9 +49,10 @@ function holdingClass(text) {
   <div class="meta-row">
     <span>No. {item.docket}</span>
     <span>Decided {formatDate(item.decided)}</span>
-    {item.citation && <span>{item.citation}</span>}
+    {item.citation && <span>{formatCitation(item.citation)}</span>}
+    {item.pdfUrl && <a href={item.pdfUrl} {...courtLinkProps(item.pdfUrl)}>Official opinion PDF</a>}
     <span class="pill quiet">{kindLabel(item.kind)}</span>
-    <span class:list={["pill", item.split ? "split" : "warn"]}>{voteSummary(item)}</span>
+    <span class:list={["pill", votePillClass(item)]}>{voteSummary(item)}</span>
   </div>
   <p>
     {authorAt >= 0 ? (
