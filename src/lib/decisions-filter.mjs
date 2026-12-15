@@ -243,8 +243,9 @@ export function matchesDecision(facets, filters) {
 
 export function resultLine(shown, total, filters) {
   const noun = shown === 1 ? "opinion" : "opinions";
-  if (filters.justice === "Per curiam") return `Showing ${shown} per curiam ${noun}.`;
-  if (filters.justice && filters.role) {
+  let line;
+  if (filters.justice === "Per curiam") line = `Showing ${shown} per curiam ${noun}.`;
+  else if (filters.justice && filters.role) {
     const phrase = {
       author: `written by ${filters.justice}`,
       dissent: `in which ${filters.justice} dissented`,
@@ -252,10 +253,11 @@ export function resultLine(shown, total, filters) {
       majority: `in which ${filters.justice} was in the majority`,
       any: `in which ${filters.justice} voted`,
     }[filters.role];
-    return `Showing ${shown} ${noun} ${phrase}.`;
-  }
-  if (shown === total) return `Showing all ${total} ${noun}.`;
-  return `Showing ${shown} of ${total} ${noun}.`;
+    line = `Showing ${shown} ${noun} ${phrase}.`;
+  } else if (shown === total) line = `Showing all ${total} ${noun}.`;
+  else line = `Showing ${shown} of ${total} ${noun}.`;
+  if (shown === 0) return `${line} No opinions match. Try fewer words or clear the filters.`;
+  return line;
 }
 
 export function roleLabel(role) {

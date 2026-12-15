@@ -1,8 +1,12 @@
 ---
 // Every page uses this shell: the navy header, the navigation, and the footer.
 import "../styles/global.css";
-const { title, current } = Astro.props;
+const { title, current, description } = Astro.props;
 const fullTitle = title ? `${title} · October Term` : "October Term";
+const summary = description || "Recent opinions of the Supreme Court of the United States, with vote lineups read from the official syllabus.";
+const site = Astro.site ?? new URL("https://october-term.netlify.app");
+const canonical = new URL(Astro.url.pathname, site).href;
+const image = new URL("/og.png", site).href;
 ---
 <!doctype html>
 <html lang="en">
@@ -10,8 +14,23 @@ const fullTitle = title ? `${title} · October Term` : "October Term";
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{fullTitle}</title>
-    <meta name="description" content="Recent opinions of the Supreme Court of the United States, with vote lineups read from the official syllabus." />
+    <meta name="description" content={summary} />
+    <link rel="canonical" href={canonical} />
+    <meta property="og:title" content={fullTitle} />
+    <meta property="og:description" content={summary} />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:image" content={image} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="October Term, recent U.S. Supreme Court opinions" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={fullTitle} />
+    <meta name="twitter:description" content={summary} />
+    <meta name="twitter:image" content={image} />
+    <link rel="icon" href="/favicon.ico" sizes="48x48" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
   </head>
   <body>
     <a class="skip" href="#content">Skip to content</a>

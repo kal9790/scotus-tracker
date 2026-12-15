@@ -106,6 +106,34 @@ export function authorBlurb(item) {
   return "Author not listed";
 }
 
+// The decision card already names the author in a pill. Repeat a line only
+// when it says something the pill does not: who the opinion list names, or
+// that the entry was a decree.
+export function cardAuthorNote(item) {
+  const blurb = authorBlurb(item);
+  if (blurb.startsWith("Opinion list names ") || blurb === "Entered as a decree") return blurb;
+  return "";
+}
+
+// Unanimous splits use the outlined author-pill style. Divided splits stay filled.
+export function votePillClass(item) {
+  if (item?.unanimous && item?.split) return "unanimous";
+  if (item?.split) return "split";
+  return "warn";
+}
+
+// Display only. The stored citation is left as the Court printed it.
+// "610/1" and "608 U.S 278" are shown in the same form as "610 U.S. 1".
+export function formatCitation(citation) {
+  if (!citation) return "";
+  const text = String(citation).trim();
+  const slash = text.match(/^(\d+)\s*\/\s*(\d+)$/);
+  if (slash) return `${slash[1]} U.S. ${slash[2]}`;
+  const compact = text.match(/^(\d+)\s+U\.?\s*S\.?\s+(\d+)$/i);
+  if (compact) return `${compact[1]} U.S. ${compact[2]}`;
+  return text;
+}
+
 export function docketUrl(docket) {
   const compact = String(docket).replace(/\s+/g, "");
   if (/^\d+-\d+$/.test(compact)) {
