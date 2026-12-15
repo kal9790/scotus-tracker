@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { cleanCaseName, parseIndex } from "./opinion-index.mjs";
+import { cleanCaseName, indexTermYear, parseIndex } from "./opinion-index.mjs";
 
 const SALAZAR_ROW = `
 <tr>
@@ -13,6 +13,12 @@ const SALAZAR_ROW = `
   <td style="text-align: center;">NG</td>
   <td style="text-align: center;"><span style="white-space:nowrap;">610/1</span></td>
 </tr>`;
+
+test("the slip-opinion page title names its October Term", () => {
+  assert.equal(indexTermYear("<title>\n\tOpinions of the Court - 2026\n</title>"), 2026);
+  assert.equal(indexTermYear("<html><title>Opinions of the Court - 2025</title><table></table></html>"), 2025);
+  assert.equal(indexTermYear("<title>Opinions of the Court</title>"), null);
+});
 
 test("a Revisions note under the case name is not part of the name", () => {
   const [row] = parseIndex(SALAZAR_ROW, 2026);
