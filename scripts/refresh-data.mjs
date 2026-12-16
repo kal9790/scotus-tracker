@@ -29,6 +29,7 @@ import { promisify } from "node:util";
 import { listAuthorLastName } from "../src/lib/justices.mjs";
 import { extractDisposition } from "./lib/disposition.mjs";
 import { indexTermYear, parseIndex } from "./lib/opinion-index.mjs";
+import { ensureVoteDispositions } from "./lib/vote-disposition.mjs";
 import { extractHolding, parseLineup } from "./lib/parse-lineup.mjs";
 import { mergeRefreshedOpinion, readFailureWarning } from "./lib/preserve-lineup.mjs";
 import { formatReport, refreshLowerCourts } from "./lib/lower-court-refresh.mjs";
@@ -256,6 +257,7 @@ async function main() {
       unanimous: parsed?.unanimous ?? null,
       recusalCount: parsed?.recusalCount ?? 0,
       justices: parsed?.justices ?? null,
+      judgmentSplit: parsed?.judgmentSplit ?? null,
     };
     const prior = priorOpinion(saved, row);
     const merged = mergeRefreshedOpinion(prior, refreshed, {
@@ -277,7 +279,7 @@ async function main() {
         keptStatus,
       });
     }
-    return merged.opinion;
+    return ensureVoteDispositions(merged.opinion);
   });
 
   for (const item of failedReads) {
@@ -306,6 +308,10 @@ async function main() {
   if (carried.length > 0) {
     console.log(`Kept ${carried.length} opinions from terms that could not be refreshed.`);
     cases.push(...carried);
+  }
+
+  for (let index = 0; index < cases.length; index += 1) {
+    cases[index] = ensureVoteDispositions(cases[index]);
   }
 
   cases.sort((a, b) => b.decided.localeCompare(a.decided) || a.name.localeCompare(b.name));

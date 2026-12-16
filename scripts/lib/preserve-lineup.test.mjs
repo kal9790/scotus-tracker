@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { mergeRefreshedOpinion, readFailureWarning } from "./preserve-lineup.mjs";
+import { ensureVoteDispositions } from "./vote-disposition.mjs";
 
 const confirmed = {
   id: "ot2023-141-orig",
@@ -224,6 +225,36 @@ test("a failed PDF read with no saved case stays unread", () => {
     readFailureWarning({ docket: next.docket, name: next.name, detail: "fetch failed", keptStatus: null }),
     /No saved record/,
   );
+});
+
+test("a saved lineup that has no vote disposition gets one without losing the judgment line", () => {
+  const previous = {
+    ...confirmed,
+    disposition: "Reversed and remanded",
+    split: null,
+    justices: [
+      { lastName: "Roberts", role: "majority_author" },
+      { lastName: "Kavanaugh", role: "mixed" },
+      { lastName: "Thomas", role: "dissent_author" },
+    ],
+    lineupSentence: "Roberts, C. J., delivered the opinion of the Court. Kavanaugh, J., filed an opinion concurring in the judgment and dissenting in part. Thomas, J., filed a dissenting opinion.",
+  };
+  const next = {
+    ...previous,
+    voteStatus: "unread",
+    justices: null,
+    disposition: null,
+    lineupSentence: null,
+  };
+  const merged = mergeRefreshedOpinion(previous, next);
+  const opinion = ensureVoteDispositions(merged.opinion);
+  assert.equal(opinion.disposition, "Reversed and remanded");
+  assert.equal(opinion.voteStatus, "complete");
+  const byName = Object.fromEntries(opinion.justices.map((justice) => [justice.lastName, justice.disposition]));
+  assert.equal(byName.Roberts, "majority");
+  assert.equal(byName.Kavanaugh, "majority");
+  assert.equal(byName.Thomas, "dissent");
+  assert.equal(opinion.judgmentSplit, "2-1");
 });
 
 test("a case that was not confirmed takes the new PDF", () => {
