@@ -8,6 +8,7 @@
 // What it saves:
 //   Case name, docket, date, citation, and the PDF link, copied from the
 //   Court's list. When the syllabus prints a vote lineup, that lineup too.
+//   When the syllabus or the order states a disposition, that result too.
 //
 // What it refuses to do:
 //   It does not call Oyez, Justia, CourtListener, or the Supreme Court
@@ -26,8 +27,12 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
 import { listAuthorLastName } from "../src/lib/justices.mjs";
-import { applyDispositionOverrides } from "./lib/disposition.mjs";
+import { extractDisposition } from "./lib/disposition.mjs";
+import { indexTermYear, parseIndex } from "./lib/opinion-index.mjs";
+import { ensureVoteDispositions } from "./lib/vote-disposition.mjs";
 import { extractHolding, parseLineup } from "./lib/parse-lineup.mjs";
+import { mergeRefreshedOpinion, readFailureWarning } from "./lib/preserve-lineup.mjs";
+import { formatReport, refreshLowerCourts } from "./lib/lower-court-refresh.mjs";
 import { refreshPending } from "./lib/pending.mjs";
 
 const execFileAsync = promisify(execFile);
@@ -44,34 +49,6 @@ const TERMS = [2022, 2023, 2024, 2025, 2026];
 const COURT = "https://www.supremecourt.gov";
 const USER_AGENT = "OctoberTermRefresh/0.1 (public record of Court opinions; educational)";
 const WORKERS = 4;
-
-function decodeHtml(value) {
-  return value
-    .replace(/<br\s*\/?>/gi, " ")
-    .replace(/<[^>]+>/g, " ")
-    .replace(/&nbsp;/g, " ")
-    .replace(/&amp;/g, "&")
-    .replace(/&quot;/g, '"')
-    .replace(/&#39;|&apos;/g, "'")
-    .replace(/&rsquo;|&#8217;/g, "'")
-    .replace(/&ldquo;|&#8220;/g, '"')
-    .replace(/&rdquo;|&#8221;/g, '"')
-    .replace(/&#(\d+);/g, (_, code) => String.fromCharCode(Number(code)))
-    .replace(/&#x([0-9a-f]+);/gi, (_, code) => String.fromCharCode(parseInt(code, 16)))
-    .replace(/\s+/g, " ")
-    .trim();
-}
-
-function parseDate(raw) {
-  const match = raw.match(/^(\d{1,2})\/(\d{1,2})\/(\d{2})$/);
-  if (!match) return null;
-  const month = Number(match[1]);
-  const day = Number(match[2]);
-  const year = 2000 + Number(match[3]);
-  if (month < 1 || month > 12 || day < 1 || day > 31) return null;
-  const iso = `${year}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
-  return iso;
-}
 
 function kindOf(docket, authorCode) {
   if (authorCode === "D") return "decree";
@@ -104,54 +81,31 @@ async function fetchText(url) {
   throw lastError;
 }
 
-function parseIndex(html, term) {
-  const rows = [];
-  const rowRe = /<tr>([\s\S]*?)<\/tr>/gi;
-  let rowMatch = rowRe.exec(html);
-  while (rowMatch) {
-    const row = rowMatch[1];
-    const link = row.match(/href=['"]([^'"]+\.pdf)['"]/i);
-    if (link && link[1].includes("/opinions/")) {
-      const cells = [...row.matchAll(/<td[^>]*>([\s\S]*?)<\/td>/gi)].map((cell) => decodeHtml(cell[1]));
-      if (cells.length >= 6) {
-        const docket = cells[2];
-        const name = cells[3];
-        const authorCode = cells[4];
-        const citation = cells[5];
-        const decided = parseDate(cells[1]);
-        if (docket && name && decided) {
-          const href = link[1].startsWith("http") ? link[1] : `${COURT}${link[1]}`;
-          rows.push({
-            term,
-            docket,
-            name,
-            decided,
-            citation,
-            listAuthorCode: authorCode,
-            pdfUrl: href,
-            listUrl: `${COURT}/opinions/slipopinion/${String(term).slice(-2)}`,
-          });
-        }
-      }
-    }
-    rowMatch = rowRe.exec(html);
-  }
-  return rows;
-}
-
 async function downloadPdf(url, file) {
   try {
     const existing = await readFile(file);
-    if (existing.length > 1000) return file;
+    if (existing.length > 1000 && existing.subarray(0, 5).toString() === "%PDF-") return file;
   } catch {
     // Not cached yet.
   }
-  const response = await fetch(url, { headers: { "User-Agent": USER_AGENT } });
-  if (!response.ok) throw new Error(`${response.status} for ${url}`);
-  const bytes = Buffer.from(await response.arrayBuffer());
-  await mkdir(path.dirname(file), { recursive: true });
-  await writeFile(file, bytes);
-  return file;
+  let lastError = null;
+  for (let attempt = 1; attempt <= 3; attempt += 1) {
+    try {
+      const response = await fetch(url, { headers: { "User-Agent": USER_AGENT } });
+      if (!response.ok) throw new Error(`${response.status} for ${url}`);
+      const bytes = Buffer.from(await response.arrayBuffer());
+      if (bytes.length < 1000 || bytes.subarray(0, 5).toString() !== "%PDF-") {
+        throw new Error(`Not a PDF (${bytes.length} bytes) for ${url}`);
+      }
+      await mkdir(path.dirname(file), { recursive: true });
+      await writeFile(file, bytes);
+      return file;
+    } catch (error) {
+      lastError = error;
+      await new Promise((resolve) => setTimeout(resolve, 400 * attempt));
+    }
+  }
+  throw lastError;
 }
 
 async function pdfText(file) {
@@ -177,6 +131,35 @@ async function mapPool(items, limit, worker) {
 
 function docketKey(docket) {
   return docket.toLowerCase().replace(/\s+/g, "");
+}
+
+function readFailureDetail(error) {
+  const parts = [error?.message || String(error)];
+  const cause = error?.cause;
+  if (cause?.code) parts.push(cause.code);
+  else if (cause?.message && cause.message !== error.message) parts.push(cause.message);
+  if (error?.stderr) {
+    const stderr = String(error.stderr).trim().split("\n")[0];
+    if (stderr) parts.push(stderr);
+  }
+  return parts.filter(Boolean).join(": ");
+}
+
+function priorOpinions(previous) {
+  const byKey = new Map();
+  for (const item of previous) {
+    const key = `${item.term}:${docketKey(item.docket)}`;
+    const list = byKey.get(key) ?? [];
+    list.push(item);
+    byKey.set(key, list);
+  }
+  return byKey;
+}
+
+function priorOpinion(byKey, row) {
+  const matches = byKey.get(`${row.term}:${docketKey(row.docket)}`) ?? [];
+  if (matches.length === 1) return matches[0];
+  return matches.find((item) => item.decided === row.decided) ?? null;
 }
 
 async function main() {
@@ -206,6 +189,11 @@ async function main() {
     process.stdout.write(`Index for October Term ${term}... `);
     try {
       const html = await fetchText(url);
+      const pageTerm = indexTermYear(html);
+      if (pageTerm !== null && pageTerm !== term) {
+        console.log(`kept the previous file (the page is titled for October Term ${pageTerm})`);
+        continue;
+      }
       const rows = parseIndex(html, term);
       console.log(`${rows.length} opinions`);
       indexed.push(...rows);
@@ -221,6 +209,9 @@ async function main() {
   }
 
   console.log(`Reading ${indexed.length} PDFs (${WORKERS} at a time). Cached files are reused.`);
+  const saved = priorOpinions(previous);
+  const preserved = [];
+  const failedReads = [];
   let done = 0;
   const cases = await mapPool(indexed, WORKERS, async (row) => {
     const idBase = `ot${row.term}-${slugDocket(row.docket)}`;
@@ -232,16 +223,17 @@ async function main() {
       await downloadPdf(row.pdfUrl, cacheFile);
       const text = await pdfText(cacheFile);
       const slipAuthorLastName = listAuthorLastName(row.listAuthorCode);
-      parsed = parseLineup(text, { slipAuthorLastName });
+      parsed = parseLineup(text, { slipAuthorLastName, docket: row.docket });
       parsed.holding = extractHolding(text);
+      parsed.disposition = extractDisposition(text);
     } catch (error) {
-      readError = error.message;
+      readError = readFailureDetail(error);
     }
     done += 1;
     if (done % 25 === 0 || done === indexed.length) {
       console.log(`  ${done} / ${indexed.length}`);
     }
-    return {
+    const refreshed = {
       id: idBase,
       term: row.term,
       docket: row.docket,
@@ -260,13 +252,49 @@ async function main() {
       lineupSentence: parsed?.lineupSentence ?? null,
       holding: parsed?.holding?.holding ?? null,
       holdingLead: parsed?.holding?.holdingLead ?? null,
+      disposition: parsed?.disposition?.disposition ?? null,
       split: parsed?.split ?? null,
       unanimous: parsed?.unanimous ?? null,
       recusalCount: parsed?.recusalCount ?? 0,
       justices: parsed?.justices ?? null,
       judgmentSplit: parsed?.judgmentSplit ?? null,
     };
+    const prior = priorOpinion(saved, row);
+    const merged = mergeRefreshedOpinion(prior, refreshed, {
+      nonOpinionDecree: parsed?.disposition?.disposition === "Decree entered",
+    });
+    if (merged.preserved && merged.reason !== "unread") {
+      preserved.push({ docket: refreshed.docket, name: refreshed.name, reason: merged.reason });
+    }
+    if (readError) {
+      const keptStatus = merged.reason === "unread"
+        ? merged.opinion.voteStatus
+        : prior?.voteStatus === "unread"
+          ? "unread"
+          : null;
+      failedReads.push({
+        docket: refreshed.docket,
+        name: refreshed.name,
+        detail: readError,
+        keptStatus,
+      });
+    }
+    return ensureVoteDispositions(merged.opinion);
   });
+
+  for (const item of failedReads) {
+    console.warn(readFailureWarning(item));
+  }
+
+  for (const item of preserved) {
+    const why = item.reason === "decree"
+      ? "the linked PDF is a decree, not the opinion, so the opinion PDF stays"
+      : item.reason === "syllabus"
+        ? "the linked PDF has no syllabus holding, so the saved holding stays"
+        : "the linked PDF did not yield a confirmed lineup, so the saved lineup stays";
+    const kept = item.reason === "syllabus" ? "syllabus text" : "confirmed lineup";
+    console.log(`Kept the ${kept} for ${item.docket} ${item.name}; ${why}.`);
+  }
 
   const seen = new Map();
   for (const item of cases) {
@@ -283,7 +311,7 @@ async function main() {
   }
 
   for (let index = 0; index < cases.length; index += 1) {
-    cases[index] = applyDispositionOverrides(cases[index]);
+    cases[index] = ensureVoteDispositions(cases[index]);
   }
 
   cases.sort((a, b) => b.decided.localeCompare(a.decided) || a.name.localeCompare(b.name));
@@ -315,13 +343,21 @@ async function main() {
   console.log("Wrote src/data/cases.json");
   console.log(JSON.stringify(counts, null, 2));
 
+  let pending = null;
   try {
-    const pending = await refreshPending({ cases, asOf: meta.retrieved, root });
+    pending = await refreshPending({ cases, asOf: meta.retrieved, root });
     console.log(
       `Pending cases for October Term ${pending.term}: ${pending.pending.length} argued, ${pending.upcoming.length} not yet argued, ${pending.decided.length} already decided.`,
     );
   } catch (error) {
     console.error(`Argument calendars were not updated (${error.message}). The previous pending file was left in place.`);
+  }
+
+  try {
+    const lower = await refreshLowerCourts({ root, cases, pending });
+    console.log(formatReport(lower, cases, pending));
+  } catch (error) {
+    console.error(`Lower-court records were not updated (${error.message}). The previous lower-court file was left in place.`);
   }
 }
 

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { repairLigatureToken, restoreFiledInContext } from "./ligatures.mjs";
-import { applyDispositionOverrides } from "./disposition.mjs";
+import { repairBracketLigatures, repairLigatureToken, restoreFiledInContext } from "./ligatures.mjs";
+import { applyDispositionOverrides } from "./vote-disposition.mjs";
 import { extractHolding, parseLineup } from "./parse-lineup.mjs";
 
 // These strings are the syllabus lineup passages from the official PDFs,
@@ -320,6 +320,168 @@ tion of clearly established federal law. The court of appeals is reversed.
   const headHolding = extractHolding(perCuriamHead);
   assert.match(headHolding.holdingLead, /unreasonable application of clearly established federal law/);
   assert.doesNotMatch(headHolding.holding, /Per Curiam/);
+  assert.match(headHolding.holding, /The court of appeals is reversed/);
+});
+
+test("Held keeps sub-points and drops the facts, the judgment line, and the lineup", () => {
+  const syllabus = `
+The Pung family owed $2,241.93 in real-property taxes. The Sixth Circuit affrmed.
+Held:
+1. The proper baseline for measuring just compensation is the auction sale price. Pp. 35–43.
+(a) For hundreds of years, English and American law have allowed the seizure and sale of property. Pp. 35–37.
+(b) Neither history nor precedent supports the contrary argument.
+Page Proof Pending Publication
+Cite as: 609 U. S. 30 (2026) 31
+Syllabus
+The fair-market-value theory would make tax sales impractical. Pp. 38–42.
+(c) The Court will not resolve the new procedural contentions. Pp. 42–43.
+2. The Excessive Fines Clause claim fails as well. Forfeiture can be a “fn[e]” when it punishes. Pp. 43–44.
+Vacated and remanded.
+Alito, J., delivered the opinion of the Court, in which Roberts, C. J., and Sotomayor, JJ., joined.
+Philip L. Ellison argued the cause for petitioner.
+`;
+  const holding = extractHolding(syllabus);
+  assert.ok(holding);
+  assert.doesNotMatch(holding.holding, /Pung family owed|Vacated and remanded|Alito, J\., delivered|Ellison argued/);
+  assert.match(holding.holding, /auction sale price/);
+  assert.match(holding.holding, /\(a\) For hundreds of years/);
+  assert.match(holding.holding, /\(b\) Neither history/);
+  assert.match(holding.holding, /fair-market-value theory/);
+  assert.match(holding.holding, /\(c\) The Court will not resolve/);
+  assert.match(holding.holding, /“fin\[e\]”/);
+  assert.equal(holding.holding.split("\n\n").length >= 5, true);
+  const parts = holding.holding.split("\n\n");
+  assert.match(parts[0], /^1\. The proper baseline/);
+  assert.match(parts.find((part) => part.startsWith("(b)")), /tax sales impractical/);
+});
+
+test("a split opinion keeps the concluding points and drops the terminal lineup", () => {
+  const syllabus = `
+Karyn Stanley worked as a firefighter. The Eleventh Circuit affirmed.
+Held: The judgment is affirmed.
+83 F. 4th 1333, affirmed.
+Justice Gorsuch delivered the opinion of the Court with respect to
+Parts I and II, concluding that a plaintiff must hold or desire a job
+at the time of the alleged discrimination. Pp. 51–59.
+(a) Section 12112(a) protects people who can do the job they hold or
+seek. Pp. 51–55.
+(b) The Court rejects the conditional-mandate reading. Pp. 55–59.
+Gorsuch, J., delivered the opinion of the Court with respect to Parts I
+and II, in which Roberts, C. J., and Thomas, Alito, Kagan, Kavanaugh,
+and Barrett, JJ., joined.
+Deepak Gupta argued the cause for petitioner.
+`;
+  const holding = extractHolding(syllabus);
+  assert.ok(holding);
+  assert.match(holding.holding, /Justice Gorsuch delivered the opinion of the Court with respect to Parts I and II, concluding that/);
+  assert.match(holding.holding, /\(a\) Section 12112/);
+  assert.match(holding.holding, /\(b\) The Court rejects/);
+  assert.doesNotMatch(holding.holding, /Karyn Stanley worked|83 F\. 4th|Gorsuch, J\., delivered|Deepak Gupta|The judgment is affirmed/);
+});
+
+test("a per curiam syllabus stops before the opinion and a per curiam with no Held stays blank", () => {
+  const order = `
+Held: The application for a stay is granted. The government is likely to
+succeed in showing that the plaintiff lacks standing, and the other stay
+factors favor relief.
+Cite as: 609 U. S. 1068 (2026) 1069
+Per Curiam
+The district court's injunction is stayed pending the petition for a
+writ of certiorari.
+Application for stay granted.
+Per Curiam.
+In October 2025, the federal government started a construction project.
+It is so ordered.
+`;
+  const holding = extractHolding(order);
+  assert.ok(holding);
+  assert.match(holding.holdingLead, /The application for a stay is granted\./);
+  assert.match(holding.holding, /injunction is stayed/);
+  assert.doesNotMatch(holding.holding, /Application for stay granted|In October 2025|It is so ordered|Per Curiam/);
+
+  const opinionOnly = `
+PER CURIAM.
+As of January 19, the Act will make it unlawful to provide services to
+distribute the platform. We hold that the Act does not violate the First
+Amendment.
+`;
+  assert.equal(extractHolding(opinionOnly), null);
+});
+
+test("a lower-court citation and a filed-ligature lineup are left off the holding", () => {
+  const syllabus = `
+Held: FIFRA expressly preempts the state-law failure-to-warn claim because the claim would require a label the agency rejected. Pp. 389–393.
+707 S. W. 3d 828, reversed and remanded.
+Kavanaugh, J., delivered the opinion of the Court, in which Roberts, C. J., joined.
+`;
+  const holding = extractHolding(syllabus);
+  assert.match(holding.holding, /FIFRA expressly preempts/);
+  assert.match(holding.holding, /Pp\. 389–393\./);
+  assert.doesNotMatch(holding.holding, /707 S\. W\.|reversed and remanded|Kavanaugh, J\./);
+
+  const summary = `
+Held: Extending Bivens to this claim would have negative consequences for prison operations, and other remedies already exist.
+Certiorari granted; 109 F. 4th 264, reversed and remanded.
+Per Curiam.
+In Bivens v. Six Unknown Fed. Narcotics Agents, 403 U. S. 388 (1971), this Court recognized an implied cause of action.
+`;
+  const order = extractHolding(summary);
+  assert.match(order.holding, /negative consequences for prison operations/);
+  assert.doesNotMatch(order.holding, /Certiorari granted|In Bivens/);
+
+  const unanimous = `
+Held: Section 523(a)(2)(A) bars discharge of a debt obtained by fraud, even when the debtor did not know of the fraud. Pp. 81–83.
+860 Fed. Appx. 544, affrmed.
+Barrett, J., fled an opinion for a unanimous Court. Sotomayor, J., fled a concurring opinion.
+`;
+  const quiet = extractHolding(unanimous);
+  assert.match(quiet.holding, /bars discharge/);
+  assert.doesNotMatch(quiet.holding, /Fed\. Appx|Barrett, J\./);
+});
+
+test("a split syllabus that names the author inside Held is not cut off there", () => {
+  const syllabus = `
+Held: The judgment of the Ninth Circuit is affirmed.
+6 F. 4th 1021, affirmed.
+Justice Gorsuch delivered the opinion of the Court, except as to Parts IV–B and IV–C, rejecting the dormant Commerce Clause theories. Pp. 368–380.
+(a) Congress has not displaced the state law. Pp. 368–372.
+Gorsuch, J., delivered the opinion of the Court, except as to Parts IV–B and IV–C, in which Thomas, Sotomayor, and Kagan, JJ., joined.
+`;
+  const holding = extractHolding(syllabus);
+  assert.match(holding.holding, /Justice Gorsuch delivered the opinion of the Court, except as to Parts IV–B and IV–C, rejecting/);
+  assert.match(holding.holding, /\(a\) Congress has not displaced/);
+  assert.doesNotMatch(holding.holding, /The judgment of the Ninth Circuit|6 F\. 4th|Gorsuch, J\., delivered/);
+
+  const parts = `
+Held: Texas does not have standing to bring the equal protection claim. Pp. 294–296.
+994 F. 3d 249, affirmed in part, reversed in part, vacated and remanded in part.
+Barrett, J., delivered the opinion of the Court.
+`;
+  const partial = extractHolding(parts);
+  assert.match(partial.holding, /does not have standing/);
+  assert.doesNotMatch(partial.holding, /994 F\.|affirmed in part|Barrett, J\./);
+});
+
+test("a hyphenated word split by a running head is joined", () => {
+  const syllabus = `
+The family history is set out in the opinion below.
+Held: The Court has “refused to designate mar-
+Page Proof Pending Publication
+Cite as: 609 U. S. 30 (2026) 31
+Syllabus
+ket value as the sole measure of just compensation” in this setting.
+Roberts, C. J., delivered the opinion of the Court.
+`;
+  const holding = extractHolding(syllabus);
+  assert.ok(holding);
+  assert.match(holding.holding, /designate market value/);
+  assert.doesNotMatch(holding.holding, /mar ket|Cite as|Syllabus|Roberts, C\. J\./);
+});
+
+test("a bracketed ligature keeps the Reporter's brackets", () => {
+  assert.equal(repairBracketLigatures("a “fn[e]” for purposes"), "a “fin[e]” for purposes");
+  assert.equal(repairBracketLigatures("abandon “fsh[ing], camp[ing], and swim[ming]”"), "abandon “fish[ing], camp[ing], and swim[ming]”");
+  assert.equal(repairBracketLigatures("Offcial[s]"), "Official[s]");
 });
 
 test("dropped ligature letters are restored only when one dictionary word fits", () => {
@@ -455,4 +617,315 @@ test("a syllabus author who disagrees with the opinion list is not confirmed", (
   assert.equal(result.voteStatus, "unconfirmed");
   assert.equal(result.justices, null);
   assert.match(result.lineupSentence, /Gorsuch, J\., delivered/);
+});
+
+function rolesOf(result) {
+  assert.equal(result.voteStatus, "complete");
+  assert.ok(result.justices);
+  return Object.fromEntries(result.justices.map((justice) => [justice.lastName, justice.role]));
+}
+
+// The passages below are the syllabus lineups from the official slip or
+// preliminary-print PDFs, including line breaks, running captions, and the
+// "fled" ligature. They are not paraphrases.
+
+test("Cisco v. Doe keeps a both-sides vote when that justice also joins part of a dissent", () => {
+  const text = `
+Barrett, J., delivered the opinion of the Court, in which Roberts,
+C. J., and Thomas, Alito, Gorsuch, and Kavanaugh, JJ., joined. Jack-
+son, J., fled an opinion concurring in judgment in part and dissenting
+in part, in which Kagan, J., joined, post, p. 158. Sotomayor, J., fled a dis-
+senting opinion, in which Kagan and Jackson, JJ., joined as to Parts I–
+III and V, post, p. 159.
+Kannon K. Shanmugam argued the cause for petitioners.
+`;
+  const result = parseLineup(text, { slipAuthorLastName: "Barrett", docket: "24-856" });
+  const role = rolesOf(result);
+  assert.equal(result.split, null);
+  assert.equal(role.Barrett, "majority_author");
+  assert.equal(role.Roberts, "joined_majority");
+  assert.equal(role.Kavanaugh, "joined_majority");
+  assert.equal(role.Jackson, "mixed");
+  assert.equal(role.Kagan, "mixed");
+  assert.equal(role.Sotomayor, "dissent_author");
+});
+
+test("Riley v. Bondi keeps the part letter that a running caption used to swallow", () => {
+  const text = `
+Alito, J., delivered the opinion of the Court, in which Roberts, C. J., and
+Thomas, Kavanaugh, and Barrett, JJ., joined in full, and in which Soto-
+mayor, Kagan, Gorsuch, and Jackson, JJ., joined only as to Part II–B.
+262 RILEY v. BONDI
+Syllabus
+Thomas, J., fled a concurring opinion, post, p. 277. Sotomayor, J., fled
+an opinion dissenting in part, in which Kagan and Jackson, JJ., joined in
+full, and in which Gorsuch, J., joined except as to Part IV, post, p. 281.
+Keith Bradley argued the cause for petitioner.
+`;
+  const result = parseLineup(text, { slipAuthorLastName: "Alito", docket: "23-1270" });
+  const role = rolesOf(result);
+  assert.match(result.lineupSentence, /Part II–B/);
+  assert.equal(result.split, null);
+  assert.equal(role.Alito, "majority_author");
+  assert.equal(role.Roberts, "joined_majority");
+  assert.equal(role.Thomas, "joined_and_concurred");
+  assert.equal(role.Kavanaugh, "joined_majority");
+  assert.equal(role.Barrett, "joined_majority");
+  assert.equal(role.Sotomayor, "mixed");
+  assert.equal(role.Kagan, "mixed");
+  assert.equal(role.Jackson, "mixed");
+  assert.equal(role.Gorsuch, "mixed");
+});
+
+test("Stanley v. City of Sanford does not treat a separate Part III join as joining the Court", () => {
+  const text = `
+Gorsuch, J., delivered the opinion of the Court with respect to Parts I and II,
+in which Roberts, C. J., and Thomas, Alito, Kagan, Kavanaugh, and Barrett, JJ.,
+joined, and an opinion with respect to Part III, in which Alito, Sotomayor, and
+Kagan, JJ., joined. Thomas, J., fled an opinion concurring in part and concurring
+in the judgment, in which Barrett, J., joined, post, p. 66. Sotomayor, J., fled an
+opinion concurring in part and dissenting in part, post, p. 74. Jackson, J., fled a
+dissenting opinion, in which Sotomayor, J., joined as to Parts III and IV, except
+for n. 12, post, p. 75.
+Deepak Gupta argued the cause for petitioner.
+`;
+  const result = parseLineup(text, { slipAuthorLastName: "Gorsuch", docket: "23-997" });
+  const role = rolesOf(result);
+  assert.equal(result.split, null);
+  assert.equal(role.Gorsuch, "majority_author");
+  assert.equal(role.Roberts, "joined_majority");
+  assert.equal(role.Alito, "joined_majority");
+  assert.equal(role.Kagan, "joined_majority");
+  assert.equal(role.Kavanaugh, "joined_majority");
+  assert.equal(role.Thomas, "concur_judgment");
+  assert.equal(role.Barrett, "concur_judgment");
+  assert.equal(role.Sotomayor, "mixed");
+  assert.equal(role.Jackson, "dissent_author");
+});
+
+test("San Francisco v. EPA records a partial join plus a dissent in part as both sides", () => {
+  const text = `
+ALITO, J., delivered the opinion of the Court, in which ROBERTS, C. J.,
+and THOMAS and KAVANAUGH, JJ., joined, in which GORSUCH, J., joined
+as to all but Part II, and in which SOTOMAYOR, KAGAN, BARRETT, and
+JACKSON, JJ., joined as to Part II. BARRETT, J., filed an opinion dissent-
+ing in part, in which SOTOMAYOR, KAGAN, and JACKSON, JJ., joined.
+`;
+  const result = parseLineup(text, { slipAuthorLastName: "Alito", docket: "23-753" });
+  const role = rolesOf(result);
+  assert.equal(result.split, null);
+  assert.equal(role.Alito, "majority_author");
+  assert.equal(role.Roberts, "joined_majority");
+  assert.equal(role.Thomas, "joined_majority");
+  assert.equal(role.Kavanaugh, "joined_majority");
+  assert.equal(role.Gorsuch, "joined_in_part");
+  assert.equal(role.Barrett, "mixed");
+  assert.equal(role.Sotomayor, "mixed");
+  assert.equal(role.Kagan, "mixed");
+  assert.equal(role.Jackson, "mixed");
+});
+
+test("Glossip v. Oklahoma accounts for Barrett's partial votes and Gorsuch's recusal", () => {
+  const text = `
+SOTOMAYOR, J., delivered the opinion of the Court, in which ROBERTS,
+C. J., and KAGAN, KAVANAUGH, and JACKSON, JJ., joined, and in which
+BARRETT, J., joined as to Part II. BARRETT, J., filed an opinion concurring
+in part and dissenting in part. THOMAS, J., filed a dissenting opinion, in
+which ALITO, J., joined, and in which BARRETT, J., joined as to Parts IV–
+A–1, IV–A–2, and IV–A–3. GORSUCH, J., took no part in the considera-
+tion or decision of the case.
+`;
+  const result = parseLineup(text, { slipAuthorLastName: "Sotomayor", docket: "22-7466" });
+  const role = rolesOf(result);
+  assert.equal(result.split, null);
+  assert.equal(result.recusalCount, 1);
+  assert.equal(role.Sotomayor, "majority_author");
+  assert.equal(role.Roberts, "joined_majority");
+  assert.equal(role.Kagan, "joined_majority");
+  assert.equal(role.Kavanaugh, "joined_majority");
+  assert.equal(role.Jackson, "joined_majority");
+  assert.equal(role.Barrett, "mixed");
+  assert.equal(role.Thomas, "dissent_author");
+  assert.equal(role.Alito, "joined_dissent");
+  assert.equal(role.Gorsuch, "recused");
+});
+
+test("Loper Bright recuses Jackson from No. 22-451 and does not borrow the companion-case dissent", () => {
+  const text = `
+Roberts, C. J., delivered the opinion of the Court, in which Thomas, Alito,
+Gorsuch, Kavanaugh, and Barrett, JJ., joined. Thomas, J., post, p. 413, and
+Gorsuch, J., post, p. 416, fled concurring opinions. Kagan, J., fled a dissenting
+opinion, in which Sotomayor, J., joined, and in which Jackson, J., joined as it
+applies to No. 22–1219, post, p. 448. Jackson, J., took no part in the consideration
+or decision of the case in No. 22–451.
+Paul D. Clement argued the cause for petitioners.
+`;
+  const result = parseLineup(text, { slipAuthorLastName: "Roberts", docket: "22-451" });
+  const role = rolesOf(result);
+  assert.equal(result.split, "6-2");
+  assert.equal(result.recusalCount, 1);
+  assert.equal(role.Roberts, "majority_author");
+  assert.equal(role.Thomas, "joined_and_concurred");
+  assert.equal(role.Gorsuch, "joined_and_concurred");
+  assert.equal(role.Alito, "joined_majority");
+  assert.equal(role.Kavanaugh, "joined_majority");
+  assert.equal(role.Barrett, "joined_majority");
+  assert.equal(role.Kagan, "dissent_author");
+  assert.equal(role.Sotomayor, "joined_dissent");
+  assert.equal(role.Jackson, "recused");
+});
+
+test("Students for Fair Admissions recuses Jackson from the Harvard docket only", () => {
+  const text = `
+Roberts, C. J., delivered the opinion of the Court, in which Thomas, Alito,
+Gorsuch, Kavanaugh, and Barrett, JJ., joined. Thomas, J., fled a concurring
+opinion, post, p. 231. Gorsuch, J., fled a concurring opinion, in which Thomas, J.,
+joined, post, p. 287. Kavanaugh, J., fled a concurring opinion, post, p. 311.
+Sotomayor, J., fled a dissenting opinion, in which Kagan, J., joined, and in which
+Jackson, J., joined as it applies to No. 21–707, post, p. 318. Jackson, J., fled a
+dissenting opinion in No. 21–707, in which Sotomayor and Kagan, JJ., joined,
+post, p. 384. Jackson, J., took no part in the consideration or decision of the
+case in No. 20–1199.
+Cameron T. Norris argued the cause for petitioner.
+`;
+  const result = parseLineup(text, { slipAuthorLastName: "Roberts", docket: "20-1199" });
+  const role = rolesOf(result);
+  assert.equal(result.split, "6-2");
+  assert.equal(result.recusalCount, 1);
+  assert.equal(role.Roberts, "majority_author");
+  assert.equal(role.Jackson, "recused");
+  assert.equal(role.Sotomayor, "dissent_author");
+  assert.equal(role.Kagan, "joined_dissent");
+  assert.equal(role.Thomas, "joined_and_concurred");
+  assert.equal(role.Gorsuch, "joined_and_concurred");
+  assert.equal(role.Kavanaugh, "joined_and_concurred");
+});
+
+test("Bartenwerfer reads an opinion filed for a unanimous Court", () => {
+  const text = `
+Barrett, J., fled an opinion for a unanimous Court. Sotomayor, J.,
+fled a concurring opinion, in which Jackson, J., joined, post, p. 83.
+Sarah M. Harris argued the cause for petitioner.
+`;
+  const result = parseLineup(text, { slipAuthorLastName: "Barrett", docket: "21-908" });
+  const role = rolesOf(result);
+  assert.equal(result.split, "9-0");
+  assert.equal(result.unanimous, true);
+  assert.equal(role.Barrett, "majority_author");
+  assert.equal(role.Sotomayor, "joined_and_concurred");
+  assert.equal(role.Jackson, "joined_and_concurred");
+  assert.equal(role.Roberts, "joined_majority");
+  assert.equal(role.Thomas, "joined_majority");
+});
+
+test("Fuld does not invent Gorsuch's vote from a partial join of a concurrence", () => {
+  const text = `
+Roberts, C. J., delivered the opinion of the Court, in which Alito, Sotomayor,
+Kagan, Kavanaugh, Barrett, and Jackson, JJ., joined. Thomas, J., fled an
+opinion concurring in the judgment, which Gorsuch, J., joined as to Part II,
+post, p. 25.
+Kent A. Yalowitz argued the cause for petitioners.
+`;
+  const result = parseLineup(text, { slipAuthorLastName: "Roberts", docket: "24-20" });
+  assert.equal(result.voteStatus, "unconfirmed");
+  assert.equal(result.justices, null);
+  assert.match(result.note, /Gorsuch/);
+});
+
+test("Barrett v. United States stays unconfirmed when the syllabus omits four justices", () => {
+  const text = `
+Jackson, J., delivered the opinion of the Court with respect to Parts I,
+II, III, IV–A, and IV–B, and an opinion with respect to Part IV–C, in
+which Roberts, C. J., and Sotomayor and Kagan, JJ., joined. Gorsuch,
+J., fled an opinion concurring in part, post, p. 149.
+Matthew B. Larsen argued the cause for petitioner.
+`;
+  const result = parseLineup(text, { slipAuthorLastName: "Jackson", docket: "24-5774" });
+  assert.equal(result.voteStatus, "unconfirmed");
+  assert.equal(result.justices, null);
+  assert.match(result.note, /Thomas/);
+  assert.match(result.note, /Alito/);
+  assert.match(result.note, /Kavanaugh/);
+  assert.match(result.note, /Barrett/);
+});
+
+// Slip opinions print the lineup in capitals. The running caption sits
+// against that lineup once the "Syllabus" header is removed. These passages
+// are the Court's text, including the line break in "SOTOMAYOR" and the
+// "MUÑOZ" caption that used to swallow "GORSUCH, J."
+
+test("a capital-letter slip lineup survives the running caption glued in front of it", () => {
+  const text = `
+4 A. J. T. v. OSSEO AREA SCHOOLS, INDEPENDENT
+SCHOOL DIST. NO. 279
+Syllabus
+ROBERTS, C. J., delivered the opinion for a unanimous Court. THOMAS,
+J., filed a concurring opinion, in which KAVANAUGH, J., joined. SO-
+TOMAYOR, J., filed a concurring opinion, in which JACKSON, J., joined.
+CHIEF JUSTICE ROBERTS delivered the opinion of the Court.
+`;
+  const result = parseLineup(text, { slipAuthorLastName: "Roberts", docket: "24-249" });
+  const role = rolesOf(result);
+  assert.equal(result.voteStatus, "complete");
+  assert.equal(result.split, "9-0");
+  assert.equal(result.unanimous, true);
+  assert.equal(role.Roberts, "majority_author");
+  assert.equal(role.Thomas, "joined_and_concurred");
+  assert.equal(role.Kavanaugh, "joined_and_concurred");
+  assert.equal(role.Sotomayor, "joined_and_concurred");
+  assert.equal(role.Jackson, "joined_and_concurred");
+  assert.equal(role.Alito, "joined_majority");
+  assert.equal(role.Barrett, "joined_majority");
+});
+
+test("a caption between a justice's name and the verb does not drop that justice", () => {
+  const text = `
+BARRETT, J., delivered the opinion of the Court, in which ROBERTS,
+C. J., and THOMAS, ALITO, and KAVANAUGH, JJ., joined. GORSUCH, J.,
+4 DEPARTMENT OF STATE v. MUÑOZ
+Syllabus
+filed an opinion concurring in the judgment. SOTOMAYOR, J., filed a dis-
+senting opinion, in which KAGAN and JACKSON, JJ., joined.
+JUSTICE BARRETT delivered the opinion of the Court.
+`;
+  const result = parseLineup(text, { slipAuthorLastName: "Barrett", docket: "23-334" });
+  const role = rolesOf(result);
+  assert.equal(result.voteStatus, "complete");
+  assert.equal(result.split, "6-3");
+  assert.equal(role.Barrett, "majority_author");
+  assert.equal(role.Gorsuch, "concur_judgment");
+  assert.equal(role.Sotomayor, "dissent_author");
+  assert.equal(role.Kagan, "joined_dissent");
+  assert.equal(role.Jackson, "joined_dissent");
+  assert.equal(role.Roberts, "joined_majority");
+});
+
+test("a slip opinion that says delivered the opinion for the Court is a full lineup", () => {
+  const text = `
+6 UNITED STATES v. RAHIMI
+Syllabus
+ROBERTS, C. J., delivered the opinion for the Court, in which ALITO,
+SOTOMAYOR, KAGAN, GORSUCH, KAVANAUGH, BARRETT, and JACKSON, JJ.,
+joined. SOTOMAYOR, J., filed a concurring opinion, in which KAGAN, J.,
+joined. GORSUCH, J., KAVANAUGH, J., BARRETT, J., and JACKSON, J.,
+filed concurring opinions. THOMAS, J., filed a dissenting opinion.
+CHIEF JUSTICE ROBERTS delivered the opinion of the Court.
+`;
+  const result = parseLineup(text, { slipAuthorLastName: "Roberts", docket: "22-915" });
+  const role = rolesOf(result);
+  const wrote = Object.fromEntries(result.justices.map((justice) => [justice.lastName, justice.wrote]));
+  assert.equal(result.voteStatus, "complete");
+  assert.equal(result.split, "8-1");
+  assert.equal(result.unanimous, false);
+  assert.equal(role.Roberts, "majority_author");
+  assert.equal(role.Thomas, "dissent_author");
+  assert.equal(role.Alito, "joined_majority");
+  assert.equal(role.Sotomayor, "joined_and_concurred");
+  assert.equal(role.Kagan, "joined_and_concurred");
+  assert.equal(wrote.Kagan, false);
+  assert.equal(role.Gorsuch, "joined_and_concurred");
+  assert.equal(wrote.Gorsuch, true);
+  assert.equal(role.Kavanaugh, "joined_and_concurred");
+  assert.equal(role.Barrett, "joined_and_concurred");
+  assert.equal(role.Jackson, "joined_and_concurred");
 });

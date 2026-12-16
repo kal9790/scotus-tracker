@@ -1,0 +1,40 @@
+---
+const { view, terms } = Astro.props;
+const links = [
+  { id: "overview", href: "/stats", label: "Overview" },
+  { id: "agreement", href: "/stats/agreement", label: "Agreement" },
+  { id: "lean", href: "/stats/lean", label: "Lean" },
+];
+---
+<div class="stats-bar">
+  <nav class="stats-subnav" aria-label="Stats">
+    {links.map((link) => (
+      <a
+        href={link.href}
+        data-stats-link={link.href}
+        aria-current={view === link.id ? "page" : undefined}
+      >
+        {link.label}
+      </a>
+    ))}
+  </nav>
+  <form class="term-filter">
+    <label>
+      Term
+      <select id="stats-term" autocomplete="off">
+        <option value="all">All terms</option>
+        {terms.map((term) => (
+          <option value={term.id}>{term.label}</option>
+        ))}
+      </select>
+    </label>
+  </form>
+</div>
+<noscript>
+  <p class="fine">The term menu needs JavaScript. Without it, the figures are for all terms together.</p>
+</noscript>
+
+<script>
+  import { setupStatsTerm } from "../scripts/stats-term.js";
+  setupStatsTerm();
+</script>

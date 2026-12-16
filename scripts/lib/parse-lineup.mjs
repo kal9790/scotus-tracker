@@ -11,7 +11,7 @@
 // the case is marked so the site can say so.
 
 import { JUSTICES, justiceByLastName } from "../../src/lib/justices.mjs";
-import { repairLigatures, restoreFiledInContext } from "./ligatures.mjs";
+import { repairBracketLigatures, repairHoldingLigatures, repairLigatures, restoreFiledInContext } from "./ligatures.mjs";
 
 const LAST_NAMES = JUSTICES.map((justice) => justice.lastName).join("|");
 const NAME_RE = new RegExp(`\\b(${LAST_NAMES})\\b`, "g");
@@ -83,9 +83,29 @@ function stripRunningHeads(text) {
 
 // Running captions look like "586 COX COMMUNICATIONS, INC. v. SONY MUSIC
 // ENTERTAINMENT". This walks out from each "v." instead of using a regex
-// that can choke on a long opinion.
+// that can choke on a long opinion. Slip syllabi set justice names in
+// capitals too, and "Syllabus" is removed before this runs, so a caption
+// can sit against the lineup: "… v. OSSEO … ROBERTS, C. J., delivered".
+// That lineup is not part of the caption.
+const CAPTION_CHAR = /[A-Z0-9&'’./,\u00C0-\u00D6\u00D8-\u00DE-]/;
+
+function isCaptionWord(token) {
+  return /^(?:[A-Z\u00C0-\u00D6\u00D8-\u00DE]{2,}[A-Z0-9&'’./\u00C0-\u00D6\u00D8-\u00DE-]*|[A-Z]\.)$/.test(token);
+}
+
+function isSlipLineupStart(text, index) {
+  return /^[A-Z][A-Za-z'’-]{1,24},\s+(?:C\.\s*J\.|J\.),/.test(text.slice(index));
+}
+
+// ", J.," and ", C. J.," mark a vote. They are not initials in a case name.
+function isSlipLineupRole(text, tokenStart, token) {
+  if (token !== "J." && token !== "C.") return false;
+  const before = text.slice(0, tokenStart);
+  if (token === "J." && /,\s*C\.\s*$/.test(before)) return true;
+  return /,\s*$/.test(before);
+}
+
 function stripCaptions(text) {
-  const isWord = (token) => /^(?:[A-Z]{2,}[A-Z0-9&'’./-]*|[A-Z]\.)$/.test(token);
   let out = "";
   let i = 0;
   while (i < text.length) {
@@ -102,16 +122,21 @@ function stripCaptions(text) {
       while (q >= i && text[q] === " ") q -= 1;
       if (q < i) break;
       const tokenEnd = q + 1;
-      while (q >= i && /[A-Z0-9&'’./,-]/.test(text[q])) q -= 1;
-      const token = text.slice(q + 1, tokenEnd).replace(/,+$/, "");
+      while (q >= i && CAPTION_CHAR.test(text[q])) q -= 1;
+      const tokenStart = q + 1;
+      const token = text.slice(tokenStart, tokenEnd).replace(/,+$/, "");
+      if (isSlipLineupRole(text, tokenStart, token)) break;
       if (/^\d{1,4}$/.test(token)) {
-        start = q + 1;
-        p = q + 1;
+        start = tokenStart;
+        p = tokenStart;
         continue;
       }
-      if (!isWord(token)) break;
-      start = q + 1;
-      p = q + 1;
+      // "Part II–B." sits immediately before a running caption. The "B."
+      // is the part letter, not the start of the case name.
+      if (/^[A-Z]\.$/.test(token) && (text[q] === "–" || text[q] === "—" || text[q] === "-")) break;
+      if (!isCaptionWord(token)) break;
+      start = tokenStart;
+      p = tokenStart;
       left += 1;
     }
     let end = v + 4;
@@ -119,11 +144,12 @@ function stripCaptions(text) {
     let r = v + 4;
     while (right < 14 && r - v < 160) {
       while (r < text.length && text[r] === " ") r += 1;
+      if (isSlipLineupStart(text, r)) break;
       const tokenStart = r;
-      while (r < text.length && /[A-Z0-9&'’./,-]/.test(text[r])) r += 1;
+      while (r < text.length && CAPTION_CHAR.test(text[r])) r += 1;
       if (r === tokenStart) break;
       const token = text.slice(tokenStart, r).replace(/,+$/, "");
-      if (!isWord(token)) break;
+      if (!isCaptionWord(token)) break;
       end = r;
       right += 1;
     }
@@ -207,10 +233,63 @@ function joinClauses(sentence) {
     const source = index === 0 ? piece : `in which ${piece}`;
     const match = source.match(/\bin which\b(.+?)\bjoined\b([^.]*)/i);
     if (!match) return;
-    const partial = /as to all but|except|as to parts?\b/i.test(match[2]);
-    for (const name of namesIn(match[1])) clauses.push({ name, partial });
+    const partial = /as to all but|except|as to parts?\b/i.test(`${match[1]} ${match[2]}`);
+    const clause = `${match[1]} joined ${match[2]}`;
+    for (const name of namesIn(match[1])) clauses.push({ name, partial, clause });
   });
   return clauses;
+}
+
+// "delivered the opinion of the Court with respect to Parts I and II, in
+// which A joined, and an opinion with respect to Part III, in which B
+// joined." Only the first group joined the opinion of the Court. The
+// second group joined a separate opinion and is not given a side here.
+function majorityJoins(sentence) {
+  const marker = sentence.search(/\band an opinion\b(?!\s+of the\s+court)/i);
+  if (marker < 0) return dedupeJoins([...joinClauses(sentence), ...explicitJoinLists(sentence)]);
+  const before = sentence.slice(0, marker);
+  // "delivered the opinion of the Court …, in which A joined, and an opinion
+  // …, in which B joined." The second group did not join the Court's opinion.
+  // If the only "in which" comes after "and an opinion", that one clause
+  // joins the opinions just delivered, including the opinion of the Court.
+  if (!/\bin which\b/i.test(before)) {
+    return dedupeJoins([...joinClauses(sentence), ...explicitJoinLists(sentence)]);
+  }
+  return dedupeJoins([...joinClauses(before), ...explicitJoinLists(before)]);
+}
+
+// The second half of a consolidated docket, as in "No. 22–1219" or the
+// "–1219" left after a running head strips "No. 22".
+function mentionedDockets(fragment) {
+  const tails = [];
+  const re = /(?:\bNo\.\s*\d+\s*[–—-]\s*(\d{2,})|(?:^|[\s,(])[–—-](\d{2,})\b)/g;
+  let match = re.exec(String(fragment));
+  while (match) {
+    const tail = match[1] || match[2];
+    if (tail && !tails.includes(tail)) tails.push(tail);
+    match = re.exec(String(fragment));
+  }
+  return tails;
+}
+
+export function docketTail(docket) {
+  const match = String(docket ?? "").replace(/\s+/g, "").match(/(\d+)$/);
+  return match ? match[1] : "";
+}
+
+// A clause that names a docket applies only to that docket. A clause that
+// names none applies to the case being read. Without a docket number, a
+// clause that names one is skipped rather than applied to the wrong case.
+function clauseApplies(fragment, tail) {
+  const tails = mentionedDockets(fragment);
+  if (tails.length === 0) return true;
+  if (!tail) return false;
+  return tails.includes(tail);
+}
+
+function leadFragment(sentence) {
+  const cut = sentence.search(/\bin which\b/i);
+  return cut >= 0 ? sentence.slice(0, cut) : sentence;
 }
 
 function attachJoins(sentence) {
@@ -273,7 +352,9 @@ function restoreFiled(chunk) {
 function extractLineupChunk(flat) {
   // Slip opinions print the lineup in capital letters. Bound volumes use
   // title case. Either one is the same sentence.
-  const start = flat.search(/[A-Z][A-Za-z]+, (?:J\.|C\. J\.), (?:delivered|announced) /i);
+  const start = flat.search(
+    /[A-Z][A-Za-z]+, (?:J\.|C\. J\.), (?:delivered|announced|filed an opinion for a unanimous) /i,
+  );
   if (start < 0) return "";
   const rest = flat.slice(start);
   const stops = [
@@ -325,12 +406,13 @@ function classify(sentence) {
     const extra = explicitJoinLists(sentence);
     return { kind: "judgment", leads, joins: dedupeJoins([...joins, ...extra]) };
   }
-  if (/delivered the opinion for a unanimous court/.test(lower)) {
+  if (/delivered the opinion for a unanimous court|filed an opinion for a unanimous court/.test(lower)) {
     return { kind: "unanimous", leads, joins };
   }
-  if (/delivered (?:the|an) opinion of the court/.test(lower)) {
-    const extra = explicitJoinLists(sentence);
-    return { kind: "majority", leads, joins: dedupeJoins([...joins, ...extra]) };
+  // Slip opinions sometimes say "delivered the opinion for the Court"
+  // where the preliminary print says "of the Court". Same vote.
+  if (/delivered (?:the|an) opinion (?:of|for) the court/.test(lower)) {
+    return { kind: "majority", leads, joins: majorityJoins(sentence) };
   }
   if (lower.includes("concurr") && lower.includes("dissent")) {
     return { kind: "mixed", leads, joins, concursInJudgment: fullConcurrenceInJudgment(lower) };
@@ -386,6 +468,16 @@ function mergeRole(previous, next) {
   if (previous === next) return previous;
   const pair = new Set([previous, next]);
   if (pair.has("joined_majority") && pair.has("recused")) return "recused";
+  // The syllabus already puts this justice on both sides, or adds another
+  // partial description of that same both-sides vote. That is not a guess,
+  // and it is not a single split.
+  if ((previous === "mixed" || next === "mixed") && !pair.has("recused")) return "mixed";
+  if (
+    pair.has("joined_in_part")
+    && (pair.has("dissent_author") || pair.has("joined_dissent") || pair.has("dissent_in_part"))
+  ) {
+    return "mixed";
+  }
   if (pair.has("joined_majority") && (pair.has("concurred") || pair.has("joined_and_concurred"))) {
     return "joined_and_concurred";
   }
@@ -474,6 +566,7 @@ function emptyResult(voteStatus, note, lineupSentence = null) {
  */
 export function parseLineup(rawText, options = {}) {
   const slipAuthor = options.slipAuthorLastName ?? null;
+  const tail = docketTail(options.docket);
   const flat = normalizeOpinionText(rawText);
   const chunk = extractLineupChunk(flat);
 
@@ -503,6 +596,7 @@ export function parseLineup(rawText, options = {}) {
   }
 
   for (const sentence of sentences) {
+    if (!clauseApplies(leadFragment(sentence), tail)) continue;
     const classified = classify(sentence);
     if (classified.kind === "unknown") {
       const lower = sentence.toLowerCase();
@@ -529,7 +623,10 @@ export function parseLineup(rawText, options = {}) {
       continue;
     }
     const leads = classified.leads.filter((name) => justiceByLastName(name));
-    const joins = classified.joins.filter((join) => justiceByLastName(join.name) && !leads.includes(join.name));
+    const joins = classified.joins.filter((join) =>
+      justiceByLastName(join.name)
+      && !leads.includes(join.name)
+      && clauseApplies(join.clause ?? "", tail));
     if (classified.kind === "mixed") {
       rememberJudgment(leads, classified.concursInJudgment);
       rememberJudgment(joins.map((join) => join.name), classified.concursInJudgment);
@@ -626,7 +723,7 @@ export function parseLineup(rawText, options = {}) {
     return {
       voteStatus: "complete",
       note: mixed
-        ? "At least one justice concurred in part and dissented in part, so there is no single vote split such as 6–3."
+        ? "At least one justice is on both sides of the judgment, so there is no single vote split such as 6–3."
         : null,
       lineupSentence: chunk,
       split: null,
@@ -692,30 +789,268 @@ function coreHoldingEnd(text) {
   return text.length;
 }
 
+// A line shorter than a full syllabus measure, ending a sentence, starts
+// the next paragraph. Wrapped lines in these PDFs run about 64–74 characters.
+const HOLDING_WRAP = 63;
+
+function isRunningHeadLine(line) {
+  if (/^(?:syllabus|opinion of the court|per curiam)$/i.test(line)) return true;
+  if (/^page proof pending publication$/i.test(line)) return true;
+  if (/^cite as:/i.test(line)) return true;
+  if (/^october term\b/i.test(line)) return true;
+  if (/^\d{1,4}\s+october term\b/i.test(line)) return true;
+  if (/^preliminary print$/i.test(line)) return true;
+  if (/^notice:/i.test(line)) return true;
+  if (/^_{2,}$/.test(line)) return true;
+  if (/^\d{1,4}$/.test(line)) return true;
+  if (/^supreme court of the united states$/i.test(line)) return true;
+  const letters = line.replace(/[^A-Za-z]/g, "");
+  if (letters.length >= 12 && letters === letters.toUpperCase() && !/\bHeld\b/.test(line)) return true;
+  return false;
+}
+
+function isCaptionLine(line) {
+  if (line.length > 100) return false;
+  return /^\d{0,4}\s*[A-Z][A-Z0-9'’.,&\-]*(?:\s+[A-Z][A-Z0-9'’.,&\-]+){0,16}\s+v\.\s+[A-Z]/.test(line);
+}
+
+// Drop running heads, then join a word that was hyphenated across them
+// ("mar-" / "Syllabus" / "ket" becomes "market").
+function syllabusContentLines(rawText) {
+  const text = String(rawText).replace(/\f/g, "\n");
+  const kept = [];
+  for (const rawLine of text.split(/\r?\n/)) {
+    const softBreak = /[A-Za-z]\u00ad\s*$/.test(rawLine);
+    let line = rawLine.replace(/\u00ad/g, "").trim();
+    if (!line) continue;
+    if (isRunningHeadLine(line) || isCaptionLine(line)) continue;
+    if (softBreak && !line.endsWith("-")) line = `${line}-`;
+    kept.push(line);
+  }
+  const joined = [];
+  for (const line of kept) {
+    const prev = joined[joined.length - 1];
+    if (prev && /[A-Za-z]-$/.test(prev) && /^[A-Za-z]/.test(line)) {
+      joined.pop();
+      const rest = line.match(/^([A-Za-z]+)([\s\S]*)$/);
+      joined.push(`${prev.slice(0, -1)}${rest[1]}${rest[2]}`);
+    } else {
+      joined.push(line);
+    }
+  }
+  return joined;
+}
+
+// The vote lineup at the end of the syllabus: "Alito, J., delivered the
+// opinion of the Court, in which …". Not "Justice Alito delivered …
+// concluding that", which is still the Held section of a split opinion.
+function isTerminalLineup(line) {
+  // "filed" loses its i in the PDF text layer and arrives as "fled".
+  if (!/^[A-Z][A-Za-z'’\-]+,\s+(?:C\.\s*J\.|J\.),\s+(?:delivered|announced|filed|fled)\b/.test(line)) return false;
+  if (/\bconcluding that\b/i.test(line)) return false;
+  return true;
+}
+
+function isPerCuriamOpinion(line) {
+  return /^(?:Per Curiam|PER CURIAM)\.\s*$/.test(line);
+}
+
+function isOpinionOpening(line) {
+  // A split syllabus keeps going: "Justice Gorsuch delivered the opinion
+  // of the Court, except as to Parts IV–B and IV–C, rejecting …".
+  // The opinion itself opens with a line that stops there.
+  if (/\b(?:concluding|rejecting|holding that|with respect to|except as to)\b/i.test(line)) return false;
+  return /^(?:The Chief Justice|Chief Justice|CHIEF JUSTICE|Justice|JUSTICE)\s+[A-Z].*\b(?:delivered the opinion of the Court|announced the judgment of the Court)\.?\s*$/i.test(line);
+}
+
+function isHoldingStop(line) {
+  if (isTerminalLineup(line)) return true;
+  if (isPerCuriamOpinion(line)) return true;
+  if (isOpinionOpening(line)) return true;
+  if (/\b(?:re)?argued the cause\b/i.test(line)) return true;
+  if (/^the syllabus constitutes no part of the opinion/i.test(line)) return true;
+  if (/^it is so ordered\.?$/i.test(line)) return true;
+  if (/^reporter['’]s note$/i.test(line)) return true;
+  if (/^justice\s+[A-Z][a-z]+\s+would\s+(?:deny|grant|dismiss)\b/i.test(line)) return true;
+  return false;
+}
+
+function isSubpointLine(line) {
+  return /^(?:\(\s*[a-z0-9]{1,4}\s*\)|\d{1,2}\.)\s+\S/.test(line);
+}
+
+function isJusticePartLine(line) {
+  return /^(?:The Chief Justice|Chief Justice|Justice|JUSTICE)\b/.test(line)
+    && /\b(?:delivered|announced|concluded|joined)\b/.test(line);
+}
+
+function isReporterLine(line) {
+  return /^(?:Nos?\.\s+[\dA-Za-z–-]+,\s+)+\d+\s+F\./.test(line)
+    || /^\d+\s+F\.\s*(?:2d|3d|4th|Supp\.)/.test(line);
+}
+
+function isPageCiteLine(line) {
+  return /^Pp?\.\s*[\d–—-]/i.test(line);
+}
+
+function endsHoldingSentence(line) {
+  return /[.!?]["”’']?\s*$/.test(line);
+}
+
+function paragraphsFromLines(lines) {
+  const paragraphs = [];
+  let current = "";
+  let prevLine = "";
+  const push = () => {
+    const text = current.replace(/\s+/g, " ").trim();
+    if (text) paragraphs.push(text);
+    current = "";
+  };
+  for (const line of lines) {
+    const heldAgain = line.match(/^Held:\s*(.*)$/);
+    const body = heldAgain ? heldAgain[1].trim() : line;
+    if (!body) continue;
+    const fresh = Boolean(heldAgain) || isSubpointLine(body) || isJusticePartLine(body) || isReporterLine(body);
+    const visualBreak = prevLine
+      && prevLine.length < HOLDING_WRAP
+      && endsHoldingSentence(prevLine)
+      && /^[A-Z“"‘(]/.test(body)
+      && !isPageCiteLine(body);
+    if (current && (fresh || visualBreak)) push();
+    current = current ? `${current} ${body}` : body;
+    prevLine = body;
+  }
+  push();
+  return paragraphs;
+}
+
+function isDispositionSentence(sentence) {
+  const text = sentence.replace(/\s+/g, " ").trim();
+  if (!text || text.length > 500) return false;
+  if (/\bbecause\b/i.test(text)) return false;
+  if (/^(?:Reversed|Affirmed|Vacated|Dismissed)(?: in part)?(?: and remanded)?\.?$/i.test(text)) return true;
+  if (/^The judgments?(?: below| of the [^.]{0,80})? (?:is|are) (?:reversed|affirmed|vacated|dismissed)\b/i.test(text)
+    && text.length < 180) return true;
+  if (/^The judgments? in (?:No|Nos)\. .+\b(?:is|are) (?:reversed|affirmed|vacated|dismissed)\b/i.test(text) && text.length < 450) return true;
+  if (/^(?:Application for (?:a )?stay granted|Stay granted|Stay vacated|Certiorari dismissed(?: as improvidently granted)?|Certiorari granted\b[^.]{0,220}|The writs? of certiorari(?: before judgment)? (?:is|are) dismissed\b[^.]*)\.?$/i.test(text)) return true;
+  if (isCitationDisposition(text)) return true;
+  if (/^(?:(?:Nos?\.\s+[\dA-Za-z–-]+,\s+)+)?\d+\s+F\.\s*(?:2d|3d|4th|Supp\.)/i.test(text)
+    && /\b(?:affirmed|reversed|vacated|remanded|dismissed)\.\s*$/i.test(text)
+    && text.length < 420
+    && !/\b(?:because|holding|congress|plaintiff|statute)\b/i.test(text)) return true;
+  return false;
+}
+
+const DISPOSITION_END = String.raw`(?:affirmed|reversed|vacated|remanded|dismissed)(?:\s+in\s+part)?(?:(?:,\s*(?:and\s+)?|\s+and\s+)(?:affirmed|reversed|vacated|remanded|dismissed)(?:\s+in\s+part)?)*`;
+
+function isCitationDisposition(sentence) {
+  const text = sentence.replace(/\s+/g, " ").trim();
+  if (text.length < 8 || text.length > 420) return false;
+  const ending = new RegExp(String.raw`,\s*${DISPOSITION_END}\.?\s*$`, "i");
+  if (!ending.test(text) && !/^Certiorari granted\b/i.test(text)) return false;
+  const prose = text.split(/\s+/).filter((word) => /^[a-z]{5,}$/.test(word)
+    && !/^(?:affirmed|reversed|vacated|remanded|dismissed|granted|certiorari)$/.test(word));
+  if (prose.length > 1) return false;
+  return /(?:Certiorari granted|\d)/i.test(text);
+}
+
+function stripGluedDisposition(sentence) {
+  let text = sentence.replace(
+    new RegExp(String.raw`(?:^|(?<=\.))\s+(?:Certiorari granted;\s*)?(?:[\dA-Z][\w.]*\s+){1,16}\d+,\s*${DISPOSITION_END}\.$`, "i"),
+    (tail) => {
+      const prose = tail.split(/\s+/).filter((word) => /^[a-z]{5,}$/.test(word)
+        && !/^(?:affirmed|reversed|vacated|remanded|dismissed|granted|certiorari|and)$/.test(word));
+      if (prose.length > 0 || !/\d/.test(tail)) return tail;
+      return "";
+    },
+  );
+  text = text.replace(new RegExp(String.raw`(?:^|(?<=\.))\s*${DISPOSITION_END}\.$`, "i"), "");
+  return text.replace(/\s{2,}/g, " ").trim();
+}
+
+function sentencesOf(paragraph) {
+  const sentences = [];
+  let rest = paragraph.trim();
+  for (let guard = 0; rest && guard < 40; guard += 1) {
+    const end = coreHoldingEnd(rest);
+    const sentence = rest.slice(0, end).trim();
+    if (!sentence) break;
+    sentences.push(sentence);
+    if (end >= rest.length) break;
+    rest = rest.slice(end).trim();
+  }
+  return sentences;
+}
+
+function withoutDispositionSentences(paragraph) {
+  const kept = sentencesOf(paragraph)
+    .map(stripGluedDisposition)
+    .filter((sentence) => sentence && !isDispositionSentence(sentence));
+  return kept.join(" ").replace(/\s+/g, " ").trim();
+}
+
+function polishHoldingParagraphs(paragraphs) {
+  const dispositions = [];
+  const body = [];
+  for (const paragraph of paragraphs) {
+    const text = finishHoldingText(paragraph).replace(/\s+/g, " ").trim();
+    if (!text) continue;
+    if (isDispositionSentence(text)) {
+      dispositions.push(text);
+      continue;
+    }
+    const kept = withoutDispositionSentences(text);
+    if (!kept || isDispositionSentence(kept)) dispositions.push(text);
+    else body.push(kept);
+  }
+  const substantive = body.filter((paragraph) => paragraph.length >= 20);
+  if (substantive.length) return substantive;
+  const preferred = dispositions.find((paragraph) => /^The judgment/i.test(paragraph) && paragraph.length >= 20)
+    || dispositions.find((paragraph) => paragraph.length >= 20 && !/^\d+\s+F\./.test(paragraph) && !/^No\./.test(paragraph));
+  return preferred ? [preferred] : [];
+}
+
+function finishHoldingText(text) {
+  return restoreFiledInContext(repairBracketLigatures(repairHoldingLigatures(text)));
+}
+
 /**
  * The syllabus "Held:" passage, copied out. Null when the syllabus has
- * no Held section. Nothing is paraphrased.
+ * no Held section. Facts before "Held:" are left out, and so are the
+ * judgment line, the vote lineup, and counsel. Sub-points stay as
+ * separate paragraphs. Nothing is paraphrased.
  * @returns {{ holding: string, holdingLead: string } | null}
  */
 export function extractHolding(rawText) {
-  const flat = normalizeOpinionText(rawText);
-  const marker = /(?:^|\s)Held:\s*/.exec(flat);
-  if (!marker) return null;
-  const rest = flat.slice(marker.index + marker[0].length).trim();
-  if (!rest) return null;
-  const stops = [
-    rest.search(/[A-Z][A-Za-z]+,\s+(?:J\.|C\.\s*J\.),\s+(?:delivered|announced|filed)\b/),
-    rest.search(/\bJUSTICE\s+[A-Z]{3,}\s+(?:delivered|announced)\b/),
-    rest.search(/\bJustice\s+[A-Z][a-z]+\s+(?:delivered|announced)\b/),
-    rest.search(/\bthe syllabus constitutes no part of the opinion\b/i),
-    rest.search(/\bPer Curiam\.\s/),
-    rest.search(/\b(?:re)?argued the cause\b/i),
-  ].filter((index) => index > 40);
-  const cut = stops.length ? Math.min(...stops) : Math.min(rest.length, 20000);
-  const holding = rest.slice(0, cut).replace(/\s+/g, " ").trim();
-  if (holding.length < 20) return null;
-  const leadEnd = coreHoldingEnd(holding);
-  const holdingLead = holding.slice(0, leadEnd).trim();
+  const lines = syllabusContentLines(rawText);
+  let start = -1;
+  let inline = "";
+  for (let index = 0; index < lines.length; index += 1) {
+    const line = lines[index];
+    if (isPerCuriamOpinion(line) || isOpinionOpening(line)) break;
+    const marker = line.match(/(?:^|\s)Held:\s*(.*)$/);
+    if (!marker) continue;
+    start = index;
+    inline = marker[1].trim();
+    break;
+  }
+  if (start < 0) return null;
+
+  const collected = [];
+  if (inline) collected.push(inline);
+  for (let index = start + 1; index < lines.length; index += 1) {
+    const line = lines[index];
+    if (isHoldingStop(line)) break;
+    collected.push(line);
+    if (collected.join(" ").length > 50000) break;
+  }
+
+  const paragraphs = polishHoldingParagraphs(paragraphsFromLines(collected))
+    .filter((paragraph) => paragraph.length >= 20);
+  if (!paragraphs.length) return null;
+  const holding = paragraphs.join("\n\n");
+  const leadEnd = coreHoldingEnd(paragraphs[0]);
+  const holdingLead = paragraphs[0].slice(0, leadEnd).trim();
   if (!holdingLead) return null;
   return { holding, holdingLead };
 }

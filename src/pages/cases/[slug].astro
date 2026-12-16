@@ -2,9 +2,13 @@
 // One page per opinion. The file name [slug].astro means the address is
 // /cases/ot2024-24-43 and the slug comes from cases.json.
 import Base from "../../layouts/Base.astro";
+import BelowTheCourt from "../../components/BelowTheCourt.astro";
 import Lineup from "../../components/Lineup.astro";
 import cases from "../../data/cases.json";
-import { authorBlurb, docketUrl, formatDate, formatSplit, kindLabel, termLabel, voteSummary } from "../../lib/format.mjs";
+import lowerCourts from "../../data/lower-courts.json";
+import { authorBlurb, docketUrl, formatCitation, formatDate, formatSplit, kindLabel, opinionAuthorName, termLabel, votePillClass, voteSummary } from "../../lib/format.mjs";
+import { justicePath } from "../../lib/justices.mjs";
+import { courtLinkProps } from "../../lib/links.mjs";
 
 export function getStaticPaths() {
   return cases.map((item) => ({
@@ -15,24 +19,53 @@ export function getStaticPaths() {
 
 const { item } = Astro.props;
 const docket = docketUrl(item.docket);
+const authorName = opinionAuthorName(item);
+const authorHref = justicePath(authorName);
+const blurb = authorBlurb(item);
+const authorAt = authorHref ? blurb.indexOf(authorName) : -1;
 const lined = item.voteStatus === "complete" && item.justices;
+const lowerCourt = lowerCourts[item.docket] ?? null;
+const holdingParagraphs = String(item.holding ?? "")
+  .split(/\n\n+/)
+  .map((part) => part.trim())
+  .filter(Boolean);
+
+function holdingClass(text) {
+  if (/^\d{1,2}\.\s/.test(text)) return "point";
+  if (/^\([a-z]\)/i.test(text)) return "subpoint";
+  if (/^\(/.test(text)) return "nested";
+  return "body";
+}
 ---
 <Base current="decisions" title={item.name}>
-  <p class="fine"><a href="/">All decisions</a> · {termLabel(item.term)}</p>
+  <p class="fine crumb"><a href="/">All decisions</a> · {termLabel(item.term)}</p>
   <h1>{item.name}</h1>
+  {item.disposition && (
+    <p class="disposition-line">
+      <span class="disposition-kicker">Disposition</span>
+      <span class="pill disposition">{item.disposition}</span>
+    </p>
+  )}
   <div class="meta-row">
     <span>No. {item.docket}</span>
     <span>Decided {formatDate(item.decided)}</span>
-    {item.citation && <span>{item.citation}</span>}
+    {item.citation && <span>{formatCitation(item.citation)}</span>}
+    {item.pdfUrl && <a href={item.pdfUrl} {...courtLinkProps(item.pdfUrl)}>Official opinion PDF</a>}
     <span class="pill quiet">{kindLabel(item.kind)}</span>
-    <span class:list={["pill", item.split ? "split" : "warn"]}>{voteSummary(item)}</span>
+    <span class:list={["pill", votePillClass(item)]}>{voteSummary(item)}</span>
     {item.judgmentSplit && (
       <span class="pill quiet" title="Who agreed with the result. This is not the split of the opinion.">
         Judgment {formatSplit(item.judgmentSplit)}
       </span>
     )}
   </div>
-  <p>{authorBlurb(item)}.</p>
+  <p>
+    {authorAt >= 0 ? (
+      <>{blurb.slice(0, authorAt)}<a href={authorHref}>{authorName}</a>{blurb.slice(authorAt + authorName.length)}.</>
+    ) : (
+      <>{blurb}.</>
+    )}
+  </p>
 
   {item.voteStatus === "unsigned" && (
     <div class="callout warn">
@@ -57,23 +90,22 @@ const lined = item.voteStatus === "complete" && item.justices;
 
   {lined && <Lineup item={item} />}
 
-  {item.holding ? (
+  {holdingParagraphs.length ? (
     <section class="holding">
       <h2>Holding</h2>
-      <blockquote class="syllabus">{item.holdingLead}</blockquote>
-      {item.holding !== item.holdingLead && item.holding.length > item.holdingLead.length + 40 && (
-        <details>
-          <summary>Show full holding</summary>
-          <blockquote class="syllabus">{item.holding}</blockquote>
-        </details>
-      )}
+      <blockquote class="holding-body">
+        {holdingParagraphs.map((paragraph) => (
+          <p class={holdingClass(paragraph)}>{paragraph}</p>
+        ))}
+      </blockquote>
       <p class="fine">
-        Quoted from the “Held:” section of the official syllabus. The syllabus is prepared for readers and is not part of the opinion.
+        Quoted from the “Held:” section of the official syllabus. The judgment line and the vote lineup that follow it are omitted.
+        The syllabus is prepared for readers and is not part of the opinion.
         Slip opinions can be corrected before they are printed in the U.S. Reports.
       </p>
     </section>
   ) : item.voteStatus !== "unread" && (
-    <p class="fine">No syllabus holding available.</p>
+    <p class="fine">No syllabus holding available. This opinion has no “Held:” section.</p>
   )}
 
   {item.lineupSentence && (
@@ -87,9 +119,11 @@ const lined = item.voteStatus === "complete" && item.justices;
     </section>
   )}
 
+  <BelowTheCourt record={lowerCourt} />
+
   <div class="links">
-    <a href={item.pdfUrl}>Official opinion PDF</a>
-    {docket && <a class="secondary" href={docket}>Official docket</a>}
-    <a class="secondary" href={item.listUrl}>Opinion list for this term</a>
+    <a href={item.pdfUrl} {...courtLinkProps(item.pdfUrl)}>Official opinion PDF</a>
+    {docket && <a class="secondary" href={docket} {...courtLinkProps(docket)}>Official docket</a>}
+    <a class="secondary" href={item.listUrl} {...courtLinkProps(item.listUrl)}>Opinion list for this term</a>
   </div>
 </Base>

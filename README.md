@@ -28,7 +28,7 @@ npm run preview
 
 ## Refresh the opinions
 
-The Court posts new slip opinions on [supremecourt.gov](https://www.supremecourt.gov/opinions/slipopinion/). This project does not update itself. When you want new cases:
+The Court posts new slip opinions on [supremecourt.gov](https://www.supremecourt.gov/opinions/slipopinion/). A GitHub Action (`.github/workflows/refresh-opinions.yml`) runs the refresh twice a week from October through June, then opens a pull request if the saved record changed. It does not merge that pull request, and it does not push to `main`. You can also refresh by hand:
 
 1. Install Poppler, which provides the `pdftotext` command.
    - Ubuntu or Debian: `sudo apt install poppler-utils`
@@ -39,7 +39,15 @@ The Court posts new slip opinions on [supremecourt.gov](https://www.supremecourt
 npm run refresh
 ```
 
-That script reads the Court’s opinion list for each term in `scripts/refresh-data.mjs` (the `TERMS` list near the top), downloads any PDFs it does not already have, and rewrites `src/data/cases.json`. It also reads the current term’s argument calendars from the Court’s calendars-and-lists page and rewrites `src/data/pending.json`. Then run `npm run dev` again.
+That script reads the Court’s opinion list for each term in `scripts/refresh-data.mjs` (the `TERMS` list near the top), downloads any PDFs it does not already have, and rewrites `src/data/cases.json`. It also reads the current term’s argument calendars from the Court’s calendars-and-lists page and rewrites `src/data/pending.json`. It then reads each case’s Supreme Court docket and, when an official lower-court PDF can be checked, rewrites `src/data/lower-courts.json`. Then run `npm run dev` again.
+
+To refresh only the lower-court file, from the opinions and pending cases already saved:
+
+```bash
+npm run refresh:lower
+```
+
+That command uses the Supreme Court’s docket pages, GovInfo’s USCOURTS collection, and the D.C. Circuit’s own opinion pages. It does not use a third-party case database. A PDF link is saved only after the official address returns the document. Set `GOVINFO_API_KEY` if you want the refresh to ask `api.govinfo.gov` first. Without that key, it uses the public GovInfo package addresses. The key is not written into the repository.
 
 To follow a new October Term, add its year to `TERMS` and refresh. October Term 2026 is the term that began in October 2026, even though many of its opinions will be dated 2027.
 
@@ -49,7 +57,9 @@ If the Court’s website refuses a connection, the script keeps the opinions it 
 
 ## Lean scores
 
-`src/data/lean.json` is not built by `npm run build` or `npm run refresh`. A separate statistics workflow fits the Split-Vote Lean Score offline and writes that file. When the scores are regenerated, copy the new file into `src/data/lean.json`. The site only reads the JSON. It does not run the model.
+The lean view under Stats is calculated from the vote lineups in `src/data/cases.json` when the site is built. Choosing an October Term recalculates it from that term’s divided cases. The calculation uses only those lineups.
+
+`src/data/lean.json` is an older offline model, the Split-Vote Lean Score. The site does not draw that file.
 
 ## What to open first
 
@@ -70,11 +80,14 @@ If you want to learn the project, go in this order. You can ignore the rest unti
 scripts/refresh-data.mjs   downloads the Court's lists, PDFs, and argument calendars
 scripts/lib/parse-lineup.mjs   reads the vote sentence in a syllabus
 scripts/lib/pending.mjs    reads argument calendars into pending cases
+scripts/lib/lower-court.mjs   reads docket lower courts and official PDF addresses
 src/data/cases.json        opinions, which the site displays
 src/data/pending.json      argued cases with no opinion yet
-src/data/lean.json         ideological lean scores, copied in from offline
+src/data/lower-courts.json lower court, docket number, decision date, and PDF link
+src/data/lean.json         an older offline model, not drawn on the site
 src/pages/                 one file per page of the site
 src/lib/stats.mjs          the math for the charts and the agreement matrix
+src/lib/lean.mjs           ideological lean, from the same vote lineups
 src/layouts/Base.astro     the header and footer shared by every page
 ```
 
@@ -96,7 +109,9 @@ A justice who concurs, or who concurs only in the judgment, is counted with the 
 
 Running headers from the PDF, such as “Cite as,” “Syllabus,” “Opinion of the Court,” and “OCTOBER TERM,” are left out of the quoted sentence. A word broken with a hyphen at the end of a line is joined back together. The Court’s PDFs draw fi, fl, ff, ffi, and ffl as ligatures and then omit those letters from the text layer. When the broken token is not already an English word, and exactly one missing i or l after an f makes a dictionary word, that word is restored. “fled” is a real word, so it stays unless the context is a filing: a justice’s designation, a paper such as an opinion or a petition, a passive or participial “was fled” or “still fled”, “the fled”, a hyphenated “-fled”, or a noun then “fled in” or “fled after”. “The defendant fled the country” is left as printed.
 
-The case page also quotes the syllabus “Held:” section when the PDF has one. That text is copied, not rewritten. The first sentence is shown first, and the rest of the Held section opens under “Show full holding.” A per curiam or order with no Held section says that no syllabus holding is available. The program does not invent one.
+The case page also quotes the syllabus “Held:” section when the PDF has one. That text is copied, not rewritten. Facts printed before “Held:” are left out, and so are the judgment line (“Reversed and remanded.”) and the vote lineup that follow the holding. Points such as “(a)” and “(b)” are shown as separate paragraphs. A per curiam or order with no Held section says that no syllabus holding is available. The program does not invent one.
+
+The case page shows the Court’s disposition when the syllabus prints a judgment line, such as “117 F. 4th 389, reversed and remanded.” or “Affirmed.”, or when a per curiam, dismissal, decree, or application states the result at the end of the order. The lower-court reporter citation is left off the label. If neither place states a disposition the program can read, the page omits it.
 
 ## Publishing later
 

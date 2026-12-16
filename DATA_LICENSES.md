@@ -24,13 +24,31 @@ What is stored in `src/data/pending.json`, from those argument calendars only:
 
 A case argued on or before that date, whose docket is not yet on the slip-opinion list, is pending. Later argument dates are kept as not-yet-argued. When the docket appears on the opinion list, it leaves the pending list.
 
+### Lower courts: GovInfo USCOURTS and the D.C. Circuit
+
+What is stored in `src/data/lower-courts.json`, from the Supreme Court’s public docket pages and, when a document can be checked, from GovInfo or the D.C. Circuit:
+
+- the lower court, its case number or numbers, and its decision date, copied from the docket
+- when the lower court is a federal court of appeals (1st through 11th, or the Federal Circuit) or a federal district court, the GovInfo `USCOURTS` package id and the public PDF and MODS addresses, and only after that PDF resolves
+- when the lower court is the U.S. Court of Appeals for the D.C. Circuit, the PDF address on `media.cadc.uscourts.gov`, and only after that PDF resolves
+- a publication label only when the official PDF’s opening text says the opinion is published, precedential, unpublished, or nonprecedential
+
+GovInfo collection: <https://www.govinfo.gov/app/collection/uscourts>. The Government Publishing Office hosts United States Courts Opinions for the Administrative Office of the U.S. Courts. A package PDF looks like `https://www.govinfo.gov/content/pkg/USCOURTS-ca10-22-01445/pdf/USCOURTS-ca10-22-01445-0.pdf`. The D.C. Circuit is not in that collection. Its opinions are listed by the court at <https://media.cadc.uscourts.gov/opinions/>.
+
+State courts, the local District of Columbia Court of Appeals, and federal opinions that are not on those sites are stored as names, numbers, and dates only. No third-party PDF is linked.
+
+License, as stated in the same statute that covers the Supreme Court’s opinions: 17 U.S.C. § 105. These are U.S. government works. Commercial use: yes, with the same plain statement that this site is not the court.
+
+If `GOVINFO_API_KEY` is set, the refresh may ask `api.govinfo.gov` whether a package exists. The key stays in the environment. It is not written into the JSON, the cache, or this file. Without a key, the refresh uses the public GovInfo addresses above.
+
 What is stored in `src/data/cases.json`:
 
 - case name, docket number, decision date, and U.S. Reports citation, from the Court’s list
 - the author mark in the Court’s “J.” column
 - the link to the official PDF
 - when the syllabus prints one, the sentence that says who joined, concurred, or dissented
-- when the syllabus prints a “Held:” section, that passage, copied as printed after running heads and line-break hyphens are removed
+- when the syllabus prints a “Held:” section, that passage, copied as printed after running heads and line-break hyphens are removed, without the judgment line or the vote lineup that follows the holding
+- when the syllabus judgment line or the Court’s order states the disposition, that result, with the lower-court reporter citation removed
 
 What is not copied: the Court’s web design, seals, or the full text of opinions. The PDF stays on supremecourt.gov. The reader follows a link.
 
@@ -43,13 +61,11 @@ License, as stated in law that covers these documents:
 
 Commercial use: yes. These are public-domain government works. A public site, including one that later charges money, can quote them and link to them. Say plainly that the site is not the Supreme Court.
 
-### Split-Vote Lean Score
+### Ideological lean
 
-`src/data/lean.json` is the output of an original model, the Split-Vote Lean Score, fit offline to the vote records in `src/data/cases.json`. Those votes come from the Court’s opinions. `npm run build` does not run the model. It only reads the JSON.
+The lean view is calculated at build time from the vote lineups in `src/data/cases.json`. Those votes come from the Court’s opinions. The page shows one score per justice for the selected October Term, an interval from leaving out one divided case at a time, and the number of divided cases used. It does not show issue-area scores, and it does not read an outside dataset.
 
-What the page shows: each justice’s score, the 95% credible interval, the issue-area scores, the case count, the terms, and the date the file was generated. A companion share of votes on the conservative side, and a second copy of pairwise agreement, stay in the file and are not drawn.
-
-The file does not contain Supreme Court Database rows, Martin-Quinn scores, or Oyez data. The methods note cites Martin & Quinn (2002) and the Supreme Court Database (Spaeth et al., Version 2026 Release 01) as validation comparisons. Those are citations. Their numbers are not copied into this repository.
+`src/data/lean.json` is an older offline model, the Split-Vote Lean Score, fit to the same kind of vote records. The site does not draw that file. The file does not contain Supreme Court Database rows, Martin-Quinn scores, or Oyez data.
 
 Commercial use: the scores are this project’s own summary of public-domain opinions. They are not a republication of the Supreme Court Database or of the Martin-Quinn scores.
 

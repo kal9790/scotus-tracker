@@ -1,25 +1,24 @@
 ---
-import { JUSTICES } from "../lib/justices.mjs";
+import { JUSTICES, justicePath } from "../lib/justices.mjs";
+import { formatLeanScore } from "../lib/lean.mjs";
 import { initialsFor, portraitFor } from "../lib/portraits.mjs";
 
 const { rows, domain } = Astro.props;
 const byName = new Map(JUSTICES.map((justice) => [justice.lastName, justice]));
 
 function percent(value) {
+  if (!Number.isFinite(value) || !(domain?.high > domain?.low)) return 0;
   return ((value - domain.low) / (domain.high - domain.low)) * 100;
 }
 
-function formatScore(value) {
-  const text = Number(value).toFixed(2);
-  if (value > 0) return `+${text}`;
-  return text.replace("-", "−");
-}
-
-const span = domain.high - domain.low;
+const axis = domain && domain.high > domain.low ? domain : { low: -1, high: 1 };
+const span = axis.high - axis.low;
 const step = span > 6 ? 2 : 1;
 const ticks = [];
-for (let tick = Math.ceil(domain.low / step) * step; tick <= domain.high + 1e-9; tick += step) {
+for (let tick = Math.ceil(axis.low / step) * step; tick <= axis.high + 1e-9; tick += step) {
+  if (!Number.isFinite(tick)) break;
   ticks.push(Number(tick.toFixed(6)));
+  if (ticks.length > 24) break;
 }
 if (!ticks.some((tick) => tick === 0)) ticks.push(0);
 ticks.sort((a, b) => a - b);
@@ -44,31 +43,33 @@ const zero = percent(0);
   {rows.map((row) => {
     const justice = byName.get(row.lastName);
     const portrait = portraitFor(row.lastName);
-    const low = percent(row.ci[0]);
-    const high = percent(row.ci[1]);
-    const score = formatScore(row.score);
-    const interval = `${formatScore(row.ci[0])} to ${formatScore(row.ci[1])}`;
-    const note = row.lowN ? "Fewer than 5 votes." : "";
+    const hasScore = Number.isFinite(row.score);
+    const hasInterval = hasScore && Array.isArray(row.ci) && row.ci.length === 2 && row.ci.every((value) => Number.isFinite(value));
+    const low = hasInterval ? percent(row.ci[0]) : null;
+    const high = hasInterval ? percent(row.ci[1]) : null;
+    const showBar = low != null && high != null && high >= low;
+    const score = formatLeanScore(row.score);
+    const interval = showBar ? `${formatLeanScore(row.ci[0])} to ${formatLeanScore(row.ci[1])}` : "";
+    const note = !hasScore ? "No divided votes." : row.lowN ? "Fewer than 5 votes." : "";
+    const label = hasScore
+      ? `${row.lastName}, ${score}${interval ? `, interval ${interval}` : ""}${note ? `, ${note}` : ""}`
+      : `${row.lastName}, no score. ${note}`;
     return (
-      <div class:list={["lean-row", { "lean-low": row.lowN }]}>
-        <div class="lean-who">
+      <div class:list={["lean-row", { "lean-low": row.lowN || !hasScore }]}>
+        <a class="lean-who justice-link" href={justicePath(row.lastName)} aria-label={justice?.fullName ?? row.lastName}>
           {portrait ? (
             <img src={portrait.src} alt="" width="30" height="30" />
           ) : (
             <span class="initials" aria-hidden="true">{initialsFor(justice?.fullName ?? row.lastName)}</span>
           )}
           <span>{row.lastName}</span>
-        </div>
-        <div
-          class="lean-track"
-          role="img"
-          aria-label={`${row.lastName}, ${score}, 95% interval ${interval}${note ? `, ${note}` : ""}`}
-        >
+        </a>
+        <div class="lean-track" role="img" aria-label={label}>
           <span class="lean-zero" style={`left: ${zero}%`}></span>
-          <span class="lean-whisker" style={`left: ${low}%; width: ${high - low}%`}></span>
-          <span class="lean-dot" style={`left: ${percent(row.score)}%`}></span>
+          {showBar && <span class="lean-whisker" style={`left: ${low}%; width: ${high - low}%`}></span>}
+          {hasScore && <span class="lean-dot" style={`left: ${percent(row.score)}%`}></span>}
         </div>
-        <p class="lean-num">{score} <span>({interval})</span>{note && <span class="lean-flag"> {note}</span>}</p>
+        <p class="lean-num">{score}{interval && <span> ({interval})</span>}{note && <span class="lean-flag"> {note}</span>}</p>
       </div>
     );
   })}

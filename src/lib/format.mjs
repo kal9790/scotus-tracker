@@ -24,6 +24,12 @@ export function termLabel(term) {
   return `October Term ${term}`;
 }
 
+// A missing or non-numeric rate is an em dash, never "NaN%".
+export function formatPercent(rate) {
+  if (typeof rate !== "number" || !Number.isFinite(rate)) return "—";
+  return `${Math.round(rate * 100)}%`;
+}
+
 export function formatSplit(split) {
   if (!split) return null;
   const [withJudgment, against] = split.split("-");
@@ -73,6 +79,18 @@ export function kindLabel(kind) {
   return "Opinion";
 }
 
+// The name on the decision card. A lineup author wins. Otherwise the
+// Court's opinion list. Unsigned opinions, including per curiams, say so.
+export function opinionAuthorName(item) {
+  if (item?.justices) {
+    const writer = item.justices.find((justice) =>
+      justice.role === "majority_author" || justice.role === "judgment_author");
+    if (writer?.lastName) return writer.lastName;
+  }
+  if (item?.listAuthorLastName) return item.listAuthorLastName;
+  return "Per curiam";
+}
+
 export function authorBlurb(item) {
   if (item.voteStatus === "complete" && item.justices) {
     const writer = item.justices.find((justice) =>
@@ -86,6 +104,34 @@ export function authorBlurb(item) {
   if (item.listAuthorCode === "D") return "Entered as a decree";
   if (item.listAuthorCode) return `Opinion list mark: ${item.listAuthorCode}`;
   return "Author not listed";
+}
+
+// The decision card already names the author in a pill. Repeat a line only
+// when it says something the pill does not: who the opinion list names, or
+// that the entry was a decree.
+export function cardAuthorNote(item) {
+  const blurb = authorBlurb(item);
+  if (blurb.startsWith("Opinion list names ") || blurb === "Entered as a decree") return blurb;
+  return "";
+}
+
+// Unanimous splits use the outlined author-pill style. Divided splits stay filled.
+export function votePillClass(item) {
+  if (item?.unanimous && item?.split) return "unanimous";
+  if (item?.split) return "split";
+  return "warn";
+}
+
+// Display only. The stored citation is left as the Court printed it.
+// "610/1" and "608 U.S 278" are shown in the same form as "610 U.S. 1".
+export function formatCitation(citation) {
+  if (!citation) return "";
+  const text = String(citation).trim();
+  const slash = text.match(/^(\d+)\s*\/\s*(\d+)$/);
+  if (slash) return `${slash[1]} U.S. ${slash[2]}`;
+  const compact = text.match(/^(\d+)\s+U\.?\s*S\.?\s+(\d+)$/i);
+  if (compact) return `${compact[1]} U.S. ${compact[2]}`;
+  return text;
 }
 
 export function docketUrl(docket) {

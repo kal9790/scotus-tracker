@@ -1,43 +1,59 @@
 ---
 import Base from "../layouts/Base.astro";
 import meta from "../data/meta.json";
+import { formatDate } from "../lib/format.mjs";
+import { courtLinkProps } from "../lib/links.mjs";
 import { PORTRAITS } from "../lib/portraits.mjs";
 ---
 <Base current="sources" title="Sources and credits">
   <h1>Sources and credits</h1>
   <p class="lede">
     This site uses the Supreme Court’s own opinion lists, opinion PDFs, and argument calendars, plus official portraits of the justices.
-    The lean scores are an original model fit to those opinions.
+    The lean scores are calculated from those same vote lineups.
     It does not copy case summaries or logos from other websites.
-    The longer notes, including what would block a paid version of the site, are in the file <code>DATA_LICENSES.md</code> in the project.
+    The longer notes, including what would block a paid version of the site, are in <a href="https://github.com/kal9790/scotus-tracker/blob/main/DATA_LICENSES.md">DATA_LICENSES.md</a>.
   </p>
 
   <h2>What is used</h2>
   <p>
-    <a href="https://www.supremecourt.gov/opinions/slipopinion/25">Slip opinions of the Supreme Court of the United States</a>,
-    for October Terms {meta.terms.join(", ")}. The list was last read on {meta.retrieved}.
+    <a href="https://www.supremecourt.gov/opinions/slipopinion/25" {...courtLinkProps("https://www.supremecourt.gov/opinions/slipopinion/25")}>Slip opinions of the Supreme Court of the United States</a>,
+    for October Terms {meta.terms.join(", ")}. The list was last read on {formatDate(meta.retrieved)}.
     For each opinion the site keeps the case name, docket number, decision date, U.S. Reports citation,
     the author mark printed on the Court’s list, and a link to the official PDF.
     When the syllabus prints a vote lineup, that one sentence is copied onto the case page and shown as a compact lineup.
-    When the syllabus prints a “Held:” section, that passage is copied onto the case page as the holding. It is not rewritten.
+    When the syllabus prints a “Held:” section, that passage is copied onto the case page as the holding, without the judgment line or the vote lineup that follows it. It is not rewritten.
+    When the syllabus or the Court’s order states the disposition, that result is shown on the case page, without the lower-court citation. If the opinion does not state one in a form the program can read, the page leaves it out.
   </p>
   <p>
     Pending cases come from the Court’s
-    <a href="https://www.supremecourt.gov/oral_arguments/calendarsandlists.aspx">argument calendars</a>
+    <a href="https://www.supremecourt.gov/oral_arguments/calendarsandlists.aspx" {...courtLinkProps("https://www.supremecourt.gov/oral_arguments/calendarsandlists.aspx")}>argument calendars</a>
     for the current October Term. Each monthly PDF is a U.S. government work, the same as the slip opinions.
     The site keeps the case name, docket number, argument date, and sitting. It does not copy the calendar’s design.
-    A case leaves the pending list when its opinion appears on the slip-opinion list. That list was last read on {meta.retrieved}.
+    A case leaves the pending list when its opinion appears on the slip-opinion list. That list was last read on {formatDate(meta.retrieved)}.
   </p>
   <p>
-    The <a href="/stats/lean">ideological lean</a> page reads <code>src/data/lean.json</code>.
-    That file is the Split-Vote Lean Score, fit offline to this site’s own vote records from the Court’s opinions.
-    The build does not run the model. The page cites Martin &amp; Quinn (2002) and the Supreme Court Database (Spaeth et al., Version 2026 Release 01) only as validation comparisons.
-    Neither source’s data is included or republished.
+    The “Below the Court” section is the lower court named on the Supreme Court’s public docket:
+    the court, its case number, and the date of its decision.
+    When that court is a federal court of appeals other than the D.C. Circuit, or a federal district court,
+    the PDF is the copy in the
+    <a href="https://www.govinfo.gov/app/collection/uscourts" {...courtLinkProps("https://www.govinfo.gov/app/collection/uscourts")}>United States Courts Opinions (USCOURTS)</a>
+    collection on GovInfo. The Government Publishing Office hosts that collection for the Administrative Office of the U.S. Courts.
+    The D.C. Circuit does not deposit opinions there. Its PDFs are linked from the court’s own site,
+    <a href="https://media.cadc.uscourts.gov/opinions/" {...courtLinkProps("https://media.cadc.uscourts.gov/opinions/")}>media.cadc.uscourts.gov</a>.
+    These records are works of the United States government. Copyright protection is not available for a work of the United States Government
+    (<a href="https://www.govinfo.gov/link/uscode/17/105" {...courtLinkProps("https://www.govinfo.gov/link/uscode/17/105")}>17 U.S.C. § 105</a>).
+    A state-court appeal, or a federal opinion that is not in those collections, is still shown with the docket’s court, number, and date.
+    The page says that no federal public-domain PDF was found. It does not link to a copy from anywhere else.
+    A PDF is linked only after that official address has been checked and returns the document.
+  </p>
+  <p>
+    The <a href="/stats/lean">ideological lean</a> view, under Stats, is calculated from those same syllabus lineups.
+    Choosing an October Term uses only that term’s divided cases. The calculation does not use the Supreme Court Database, Martin-Quinn scores, or any other outside dataset.
   </p>
   <p>
     Opinions of the Court, including the syllabus prepared for readers, are works of the United States government.
     Federal law says copyright protection is not available for a work of the United States Government
-    (<a href="https://www.govinfo.gov/link/uscode/17/105">17 U.S.C. § 105</a>).
+    (<a href="https://www.govinfo.gov/link/uscode/17/105" {...courtLinkProps("https://www.govinfo.gov/link/uscode/17/105")}>17 U.S.C. § 105</a>).
     The Court has also held that judges cannot claim a copyright in the opinions, syllabi, or headnotes they prepare
     (Banks v. Manchester, 128 U.S. 244, 253 (1888)).
     Linking to a statute and a volume PDF is enough; you do not need a license from the Court to read or quote an opinion.
