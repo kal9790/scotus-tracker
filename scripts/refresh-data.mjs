@@ -28,7 +28,7 @@ import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
 import { listAuthorLastName } from "../src/lib/justices.mjs";
 import { extractDisposition } from "./lib/disposition.mjs";
-import { indexTermYear, parseIndex } from "./lib/opinion-index.mjs";
+import { indexPdfTerm, indexTermYear, parseIndex } from "./lib/opinion-index.mjs";
 import { ensureVoteDispositions } from "./lib/vote-disposition.mjs";
 import { extractHolding, parseLineup } from "./lib/parse-lineup.mjs";
 import { mergeRefreshedOpinion, readFailureWarning } from "./lib/preserve-lineup.mjs";
@@ -65,10 +65,14 @@ async function fetchText(url) {
   let lastError = null;
   for (let attempt = 1; attempt <= 3; attempt += 1) {
     try {
-      const response = await fetch(url, {
+      // The Court's CDN sometimes serves another term's slip-opinion table.
+      // A cache-busting query keeps this run from reusing that stale page.
+      const bust = `${url}${url.includes("?") ? "&" : "?"}_=${Date.now()}-${attempt}`;
+      const response = await fetch(bust, {
         headers: {
           "User-Agent": USER_AGENT,
           Accept: "text/html",
+          "Cache-Control": "no-cache",
         },
       });
       if (!response.ok) throw new Error(`${response.status} for ${url}`);
@@ -133,6 +137,10 @@ function docketKey(docket) {
   return docket.toLowerCase().replace(/\s+/g, "");
 }
 
+function boundVolumeCount(items) {
+  return items.filter((item) => /\/\d{3}us\d/i.test(item.pdfUrl ?? "")).length;
+}
+
 function readFailureDetail(error) {
   const parts = [error?.message || String(error)];
   const cause = error?.cause;
@@ -188,13 +196,38 @@ async function main() {
     const url = `${COURT}/opinions/slipopinion/${String(term).slice(-2)}`;
     process.stdout.write(`Index for October Term ${term}... `);
     try {
-      const html = await fetchText(url);
-      const pageTerm = indexTermYear(html);
+      let html = "";
+      let rows = [];
+      let pageTerm = null;
+      let pdfTerm = null;
+      for (let attempt = 1; attempt <= 3; attempt += 1) {
+        html = await fetchText(url);
+        pageTerm = indexTermYear(html);
+        rows = parseIndex(html, term);
+        pdfTerm = indexPdfTerm(rows);
+        const titleOk = pageTerm === null || pageTerm === term;
+        const pdfOk = pdfTerm === null || pdfTerm === term;
+        const previousTerm = previous.filter((item) => item.term === term);
+        // Bound volumes replace slip opinions. A CDN copy that rewinds
+        // dozens of those links is a stale page, not a new Court list.
+        const staleRewind = previousTerm.length > 0
+          && boundVolumeCount(rows) + 5 < boundVolumeCount(previousTerm);
+        if (titleOk && pdfOk && rows.length > 0 && !staleRewind) break;
+        if (attempt < 3) await new Promise((resolve) => setTimeout(resolve, 400 * attempt));
+      }
       if (pageTerm !== null && pageTerm !== term) {
         console.log(`kept the previous file (the page is titled for October Term ${pageTerm})`);
         continue;
       }
-      const rows = parseIndex(html, term);
+      if (pdfTerm !== null && pdfTerm !== term) {
+        console.log(`kept the previous file (the opinion PDFs are from October Term ${pdfTerm})`);
+        continue;
+      }
+      const previousTerm = previous.filter((item) => item.term === term);
+      if (previousTerm.length > 0 && boundVolumeCount(rows) + 5 < boundVolumeCount(previousTerm)) {
+        console.log("kept the previous file (the list rewound bound-volume PDFs to slip opinions)");
+        continue;
+      }
       console.log(`${rows.length} opinions`);
       indexed.push(...rows);
       refreshedTerms.add(term);

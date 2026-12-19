@@ -54,6 +54,27 @@ export function indexTermYear(html) {
   return year ? Number(year[1]) : null;
 }
 
+// The slip-opinion URL for one term can also come back titled for that
+// term while the table is still another term's opinions. The PDF folder
+// (`/opinions/25pdf/`) is the Court's own label for the October Term.
+export function indexPdfTerm(rows) {
+  const counts = new Map();
+  for (const row of rows ?? []) {
+    const match = String(row.pdfUrl ?? "").match(/\/opinions\/(\d{2})pdf\//i);
+    if (!match) continue;
+    counts.set(match[1], (counts.get(match[1]) ?? 0) + 1);
+  }
+  let best = null;
+  let bestCount = 0;
+  for (const [yy, count] of counts) {
+    if (count > bestCount) {
+      best = yy;
+      bestCount = count;
+    }
+  }
+  return best ? 2000 + Number(best) : null;
+}
+
 export function parseIndex(html, term) {
   const rows = [];
   const rowRe = /<tr>([\s\S]*?)<\/tr>/gi;
