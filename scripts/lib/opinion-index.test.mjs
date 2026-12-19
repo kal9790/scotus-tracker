@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { cleanCaseName, indexTermYear, parseIndex } from "./opinion-index.mjs";
+import { cleanCaseName, indexPdfTerm, indexTermYear, parseIndex } from "./opinion-index.mjs";
 
 const SALAZAR_ROW = `
 <tr>
@@ -18,6 +18,21 @@ test("the slip-opinion page title names its October Term", () => {
   assert.equal(indexTermYear("<title>\n\tOpinions of the Court - 2026\n</title>"), 2026);
   assert.equal(indexTermYear("<html><title>Opinions of the Court - 2025</title><table></table></html>"), 2025);
   assert.equal(indexTermYear("<title>Opinions of the Court</title>"), null);
+});
+
+test("opinion PDF folders name the October Term even when the page title does not", () => {
+  assert.equal(
+    indexPdfTerm([
+      { pdfUrl: "https://www.supremecourt.gov/opinions/25pdf/26a388_q86b.pdf" },
+      { pdfUrl: "https://www.supremecourt.gov/opinions/25pdf/24-1159_k536.pdf" },
+    ]),
+    2025,
+  );
+  assert.equal(
+    indexPdfTerm([{ pdfUrl: "https://www.supremecourt.gov/opinions/26pdf/25-459_new_o7jp.pdf" }]),
+    2026,
+  );
+  assert.equal(indexPdfTerm([]), null);
 });
 
 test("a Revisions note under the case name is not part of the name", () => {

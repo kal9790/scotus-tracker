@@ -11,7 +11,14 @@
 // the case is marked so the site can say so.
 
 import { JUSTICES, justiceByLastName } from "../../src/lib/justices.mjs";
-import { repairBracketLigatures, repairHoldingLigatures, repairLigatures, restoreFiledInContext } from "./ligatures.mjs";
+import {
+  joinHyphenatedWords,
+  repairBracketLigatures,
+  repairHoldingLigatures,
+  repairLigatures,
+  restoreFiledInContext,
+  restoreFilingLigature,
+} from "./ligatures.mjs";
 
 const LAST_NAMES = JUSTICES.map((justice) => justice.lastName).join("|");
 const NAME_RE = new RegExp(`\\b(${LAST_NAMES})\\b`, "g");
@@ -34,6 +41,8 @@ const CANONICAL = new Map(JUSTICES.map((justice) => [justice.lastName.toLowerCas
 export function normalizeOpinionText(text) {
   let cleaned = String(text).replace(/\u00ad/g, "");
   cleaned = cleaned.replace(/ﬁ/g, "fi").replace(/ﬂ/g, "fl");
+  cleaned = cleaned.replace(/\uE405/g, "fi");
+  cleaned = stripPrintProduction(cleaned);
   // Slip PDFs often break a word with a hyphen at the end of a line.
   // Do this before the general join, or "applica-\nPer Curiam\ntion" becomes "applicPer".
   cleaned = cleaned.replace(/([A-Za-z]{2,})-\s*(?:\r?\n\s*)?Per Curiam\s*(?:\r?\n\s*)?([a-z]{2,})/g, "$1$2");
@@ -76,9 +85,21 @@ function stripRunningHeads(text) {
     /\[(?:January|February|March|April|May|June|July|August|September|October|November|December)\s+\d{1,2},\s+\d{4}\]/g,
     " ",
   );
+  result = stripPrintProduction(result);
   result = stripCaptions(result);
   result = result.replace(/\s+/g, " ").trim();
   return restoreFiledInContext(repairLigatures(result));
+}
+
+// Bound-volume preliminary prints carry a press footer on every page:
+// "601US1 Unit: $U10 [04-23-24 11:29:10]PAGESPGT: OPINBX" and
+// "Job: 601US1 Take: LG10 Date/Time: 04-23-24 09:46:22".
+function stripPrintProduction(text) {
+  return String(text)
+    .replace(/\bJob:\s*\d{3}US\d+\s+Take:\s*\S+\s+Date\/Time:\s*[\d:-]+\s+[\d:]+/gi, " ")
+    .replace(/\b\d{3}US\d+\s+Unit:\s*\S+\s+\[[^\]]+\]PAGESPGT:\s*\S+/gi, " ")
+    .replace(/\bPAGESPGT:\s*\S+/gi, " ")
+    .replace(/\uF06E/g, " ");
 }
 
 // Running captions look like "586 COX COMMUNICATIONS, INC. v. SONY MUSIC
@@ -97,9 +118,9 @@ function isSlipLineupStart(text, index) {
   return /^[A-Z][A-Za-z'’-]{1,24},\s+(?:C\.\s*J\.|J\.),/.test(text.slice(index));
 }
 
-// ", J.," and ", C. J.," mark a vote. They are not initials in a case name.
+// ", J.,", ", JJ.," and ", C. J.," mark a vote. They are not initials in a case name.
 function isSlipLineupRole(text, tokenStart, token) {
-  if (token !== "J." && token !== "C.") return false;
+  if (token !== "J." && token !== "JJ." && token !== "C.") return false;
   const before = text.slice(0, tokenStart);
   if (token === "J." && /,\s*C\.\s*$/.test(before)) return true;
   return /,\s*$/.test(before);
@@ -377,8 +398,14 @@ function extractLineupChunk(flat) {
 }
 
 function splitSentences(chunk) {
+  // Slip opinions start the next vote with "KAVANAUGH, J.," or
+  // "KAVANAUGH and JACKSON, JJ.,". Bound volumes also write
+  // "Kavanaugh, post, p. 559 and Jackson, JJ., post, p. 562,".
   const parts = chunk.split(
-    /\.\s+(?=[A-Z][A-Za-z]+(?:,\s+(?:J\.|C\. J\.)| and [A-Z][A-Za-z]+, JJ\.))/,
+    new RegExp(
+      String.raw`\.\s+(?=(?:${LAST_NAMES})(?:,|\s+and\s+(?:${LAST_NAMES})))`,
+      "i",
+    ),
   );
   return parts
     .map((part) => part.trim().replace(/\s+/g, " "))
@@ -589,6 +616,7 @@ export function parseLineup(rawText, options = {}) {
   const concursInJudgment = new Set();
   let unknown = false;
   let currentKind = null;
+  let sawPartialJoin = false;
 
   function rememberJudgment(names, yes) {
     if (!yes) return;
@@ -617,6 +645,7 @@ export function parseLineup(rawText, options = {}) {
         if (problem) return emptyResult("unconfirmed", problem, chunk);
       }
       for (const name of classified.attachment.partial) {
+        sawPartialJoin = true;
         const problem = assign(roles, name, roleFor(currentKind, false, true));
         if (problem) return emptyResult("unconfirmed", problem, chunk);
       }
@@ -641,6 +670,7 @@ export function parseLineup(rawText, options = {}) {
       if (classified.kind !== "recused") wrote.add(name);
     }
     for (const join of joins) {
+      if (join.partial) sawPartialJoin = true;
       const problem = assign(roles, join.name, roleFor(classified.kind, false, join.partial));
       if (problem) return emptyResult("unconfirmed", problem, chunk);
     }
@@ -736,7 +766,8 @@ export function parseLineup(rawText, options = {}) {
 
   const split = `${withJudgment}-${against}`;
   const unanimous = against === 0 && withJudgment > 0;
-  const partialJoin = justices.some((justice) => justice.role === "joined_in_part" || justice.role === "dissent_in_part");
+  const partialJoin = sawPartialJoin
+    || justices.some((justice) => justice.role === "joined_in_part" || justice.role === "dissent_in_part");
   let note = null;
   if (recusalCount > 0 && unanimous) {
     note = recusalCount === 1
@@ -796,10 +827,17 @@ const HOLDING_WRAP = 63;
 function isRunningHeadLine(line) {
   if (/^(?:syllabus|opinion of the court|per curiam)$/i.test(line)) return true;
   if (/^page proof pending publication$/i.test(line)) return true;
-  if (/^cite as:/i.test(line)) return true;
+  if (/^(?:\d{1,4}\s+)?cite as:/i.test(line)) return true;
   if (/^october term\b/i.test(line)) return true;
   if (/^\d{1,4}\s+october term\b/i.test(line)) return true;
   if (/^preliminary print$/i.test(line)) return true;
+  if (/\bPAGESPGT\s*:/i.test(line)) return true;
+  if (/\b\d{3}US\d+\s+(?:Unit|Take):/i.test(line)) return true;
+  if (/^Job:\s*\d{3}US\d+\b/i.test(line)) return true;
+  if (/^volume\s+\d+\s+U\.\s*S\./i.test(line)) return true;
+  if (/^pages\s+\d+/i.test(line)) return true;
+  if (/^official reports$/i.test(line)) return true;
+  if (/^reporter of decisions$/i.test(line)) return true;
   if (/^notice:/i.test(line)) return true;
   if (/^_{2,}$/.test(line)) return true;
   if (/^\d{1,4}$/.test(line)) return true;
@@ -810,7 +848,8 @@ function isRunningHeadLine(line) {
 }
 
 function isCaptionLine(line) {
-  if (line.length > 100) return false;
+  if (line.length > 120) return false;
+  if (/^\d{0,4}\s*[A-Z][A-Z0-9'’.,&\-]*(?:\s+[A-Z0-9][A-Z0-9'’.,&\-]*){0,16}\s+v\.\s*$/.test(line)) return true;
   return /^\d{0,4}\s*[A-Z][A-Z0-9'’.,&\-]*(?:\s+[A-Z][A-Z0-9'’.,&\-]+){0,16}\s+v\.\s+[A-Z]/.test(line);
 }
 
@@ -821,11 +860,11 @@ function syllabusContentLines(rawText) {
   const kept = [];
   for (const rawLine of text.split(/\r?\n/)) {
     const softBreak = /[A-Za-z]\u00ad\s*$/.test(rawLine);
-    let line = rawLine.replace(/\u00ad/g, "").trim();
+    let line = rawLine.replace(/\u00ad/g, "").replace(/\uE405/g, "fi").trim();
     if (!line) continue;
     if (isRunningHeadLine(line) || isCaptionLine(line)) continue;
     if (softBreak && !line.endsWith("-")) line = `${line}-`;
-    kept.push(line);
+    kept.push(repairHoldingLigatures(line));
   }
   const joined = [];
   for (const line of kept) {
@@ -833,7 +872,12 @@ function syllabusContentLines(rawText) {
     if (prev && /[A-Za-z]-$/.test(prev) && /^[A-Za-z]/.test(line)) {
       joined.pop();
       const rest = line.match(/^([A-Za-z]+)([\s\S]*)$/);
-      joined.push(`${prev.slice(0, -1)}${rest[1]}${rest[2]}`);
+      const left = prev.match(/^(.*?)([A-Za-z]+)-$/);
+      if (left) {
+        joined.push(`${left[1]}${joinHyphenatedWords(left[2], rest[1])}${rest[2]}`);
+      } else {
+        joined.push(`${prev.slice(0, -1)}${rest[1]}${rest[2]}`);
+      }
     } else {
       joined.push(line);
     }
@@ -1010,8 +1054,23 @@ function polishHoldingParagraphs(paragraphs) {
   return preferred ? [preferred] : [];
 }
 
+function stripHoldingArtifacts(text) {
+  let result = stripPrintProduction(text);
+  result = result.replace(new RegExp(String.raw`(?:^|\s)\d{0,3}\s*${CITE_AS}`, "gi"), " ");
+  result = result.replace(/([a-z]{2,})Cite as:\s*\d+\s+U\.\s*S\.\s+(?:_+\s*)?\d*\s*\(\d{4}\)(?:\s+\d+)?\s*([a-z]{2,})/gi, "$1$2");
+  // A running caption can land in the middle of a holding sentence:
+  // "grant. 1088 DEPARTMENT OF HOMELAND SECURITY v."
+  result = result.replace(
+    /\s+\d{1,4}\s+[A-Z0-9][A-Z0-9 .,'’&\-]{6,} v\.(?:\s+[A-Z0-9][A-Z0-9 .,'’&\-]{2,})?/g,
+    " ",
+  );
+  return result.replace(/\s+/g, " ").trim();
+}
+
 function finishHoldingText(text) {
-  return restoreFiledInContext(repairBracketLigatures(repairHoldingLigatures(text)));
+  return restoreFilingLigature(
+    restoreFiledInContext(repairBracketLigatures(repairHoldingLigatures(stripHoldingArtifacts(text)))),
+  );
 }
 
 /**

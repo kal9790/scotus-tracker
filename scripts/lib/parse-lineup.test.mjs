@@ -929,3 +929,138 @@ CHIEF JUSTICE ROBERTS delivered the opinion of the Court.
   assert.equal(role.Barrett, "joined_and_concurred");
   assert.equal(role.Jackson, "joined_and_concurred");
 });
+
+test("U.S. Reports print-production text is stripped from the holding", () => {
+  const syllabus = `
+Held: The Third Circuit erred in holding that it lacked jurisdiction to re-
+view the IJ's determination in this case. Pp. 217–226.
+(a) The Third Circuit held that it lacked jurisdiction on the basis of
+§1252(a)(2)(B)(i), which makes unreviewable any “judgment[s] regarding
+210
+Page Proof Pending Publication
+601US1 Unit: $U10 [04-23-24 11:29:10]PAGESPGT: OPINBX\uF06E
+WILKINSON v. GARLAND
+Syllabus
+the granting of [discretionary] relief” under §1229b's cancellation of re-
+moval provision. Section 1252(a)(2)(D), however, restores jurisdiction
+to review “questions of law.” Pp. 218–221.
+Job: 601US1 Take: LG10 Date/Time: 04-23-24 09:46:22
+Sotomayor, J., delivered the opinion of the Court, in which Kagan,
+Gorsuch, Kavanaugh, and Barrett, JJ., joined.
+`;
+  const holding = extractHolding(syllabus);
+  assert.ok(holding);
+  assert.match(holding.holding, /judgment\[s\] regarding the granting of \[discretionary\] relief/);
+  assert.doesNotMatch(holding.holding, /PAGESPGT|Unit:|OPINBX|Take:|Date\/Time|601US1|\uF06E/);
+  assert.doesNotMatch(holding.holding, /Cite as:|Syllabus|WILKINSON/);
+});
+
+test("a slip-opinion Cite as header glued into the holding is removed", () => {
+  const syllabus = `
+Held: Acceptance of the Government's position would in effect 3 Cite as: 609 U. S. ___ (2026) transform the Federal Reserve's for-cause protection into at-will employment.
+Roberts, C. J., delivered the opinion of the Court.
+`;
+  const holding = extractHolding(syllabus);
+  assert.ok(holding);
+  assert.match(holding.holding, /in effect transform the Federal Reserve/);
+  assert.doesNotMatch(holding.holding, /Cite as:/);
+});
+
+test("Trump v. Cook keeps concurrences named with post, p. citations", () => {
+  const text = `
+Roberts, C. J., delivered the opinion of the Court, in which Sotomayor,
+Kagan, Kavanaugh, and Jackson, JJ., joined. Kavanaugh, post, p. 559
+and Jackson, JJ., post, p. 562, filed concurring opinions. Thomas, J., filed
+a dissenting opinion, post, p. 565. Alito, J., filed a dissenting opinion, in
+which Gorsuch, J., joined, post, p. 596. Barrett, J., filed a dissenting opin-
+ion, post, p. 601.
+Solicitor General Sauer argued the cause for applicant.
+`;
+  const result = parseLineup(text, { slipAuthorLastName: "Roberts", docket: "25A312" });
+  const role = rolesOf(result);
+  const wrote = Object.fromEntries(result.justices.map((justice) => [justice.lastName, justice.wrote]));
+  assert.equal(result.split, "5-4");
+  assert.equal(role.Roberts, "majority_author");
+  assert.equal(role.Kavanaugh, "joined_and_concurred");
+  assert.equal(role.Jackson, "joined_and_concurred");
+  assert.equal(wrote.Kavanaugh, true);
+  assert.equal(wrote.Jackson, true);
+  assert.equal(role.Thomas, "dissent_author");
+  assert.equal(role.Alito, "dissent_author");
+  assert.equal(role.Gorsuch, "joined_dissent");
+  assert.equal(role.Barrett, "dissent_author");
+});
+
+test("Acheson Hotels reads concurrences named with post, p. citations", () => {
+  const text = `
+Barrett, J., delivered the opinion of the Court, in which Roberts,
+C. J., and Alito, Sotomayor, Kagan, Gorsuch, and Kavanaugh, JJ.,
+1
+Page Proof Pending Publication
+2 ACHESON HOTELS, LLC v. LAUFER
+Syllabus
+joined. Thomas, J., post, p. 6, and Jackson, J., post, p. 14, filed opinions
+concurring in the judgment.
+Adam G. Unikowsky argued the cause for petitioner.
+`;
+  const result = parseLineup(text, { slipAuthorLastName: "Barrett", docket: "22-429" });
+  const role = rolesOf(result);
+  const wrote = Object.fromEntries(result.justices.map((justice) => [justice.lastName, justice.wrote]));
+  assert.equal(result.voteStatus, "complete");
+  assert.equal(result.split, "9-0");
+  assert.match(result.lineupSentence, /Kavanaugh, JJ\., joined/);
+  assert.equal(role.Barrett, "majority_author");
+  assert.equal(role.Thomas, "concur_judgment");
+  assert.equal(role.Jackson, "concur_judgment");
+  assert.equal(wrote.Thomas, true);
+  assert.equal(wrote.Jackson, true);
+  assert.equal(role.Kavanaugh, "joined_majority");
+});
+
+test("Monsalvo Velazquez keeps the partial-join note after a later full dissent join", () => {
+  const text = `
+Gorsuch, J., delivered the opinion of the Court, in which Roberts,
+C. J., and Sotomayor, Kagan, and Jackson, JJ., joined. Thomas, J., filed
+a dissenting opinion, in which Alito, J., joined, and in which Kavanaugh
+and Barrett, JJ., joined as to Parts I and II, post, p. 731. Alito, J., post,
+p. 748, and Barrett, J., post, p. 758, filed dissenting opinions, in which
+Kavanaugh, J., joined.
+Gerard J. Cedrone argued the cause for petitioner.
+`;
+  const result = parseLineup(text, { slipAuthorLastName: "Gorsuch", docket: "23-929" });
+  const role = rolesOf(result);
+  assert.equal(result.split, "5-4");
+  assert.equal(
+    result.note,
+    "The syllabus says at least one justice joined only in part. That justice is counted on the side of the opinion they joined.",
+  );
+  assert.equal(role.Kavanaugh, "joined_dissent");
+  assert.equal(role.Barrett, "dissent_author");
+  assert.equal(role.Thomas, "dissent_author");
+});
+
+test("a running caption glued into the holding is removed", () => {
+  const syllabus = `
+Held: The remaining stay considerations also warrant a grant. 1088 DEPARTMENT OF HOMELAND SECURITY v.
+The Court has often granted certiorari where a lower court has set aside an important federal program.
+Per Curiam.
+`;
+  const holding = extractHolding(syllabus);
+  assert.ok(holding);
+  assert.match(holding.holding, /warrant a grant/);
+  assert.match(holding.holding, /The Court has often granted certiorari/);
+  assert.doesNotMatch(holding.holding, /DEPARTMENT OF HOMELAND SECURITY/);
+});
+
+test("a wrapped compound keeps its hyphen, and a filing ligature is restored", () => {
+  const syllabus = `
+Held: Servicemembers may use either GI Bill, in any order, up to §3695(a)'s 48-month aggregate-
+benefts cap. The 60-day fling deadline is not jurisdictional.
+Jackson, J., delivered the opinion of the Court.
+`;
+  const holding = extractHolding(syllabus);
+  assert.ok(holding);
+  assert.match(holding.holding, /aggregate-benefits cap/);
+  assert.match(holding.holding, /60-day filing deadline/);
+  assert.doesNotMatch(holding.holding, /aggregatebenefts|fling deadline/);
+});

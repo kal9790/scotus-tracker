@@ -159,6 +159,24 @@ export function repairHoldingLigatures(text) {
   });
 }
 
+const DICTIONARY_WORDS = DICTIONARY;
+
+export function isDictionaryWord(word) {
+  return DICTIONARY_WORDS.has(String(word).toLowerCase());
+}
+
+// A line-break hyphen is usually a split word ("jurisdic-" / "tion").
+// When both sides are already words, the hyphen belongs to a compound
+// that happened to wrap ("aggregate-" / "benefits").
+export function joinHyphenatedWords(leftWord, rightWord) {
+  const combined = `${leftWord}${rightWord}`;
+  if (isDictionaryWord(combined)) return combined;
+  if (isDictionaryWord(leftWord) && isDictionaryWord(rightWord)) {
+    return `${leftWord}-${rightWord}`;
+  }
+  return combined;
+}
+
 export function repairLigatures(text) {
   return String(text).replace(/[A-Za-z]{4,}/g, (token) => {
     const result = repairLigatureToken(token);
@@ -208,4 +226,18 @@ export function restoreFiledInContext(text) {
   );
   result = result.replace(nounThenPrep, (match, prefix) => prefix + filedWord(match.slice(prefix.length)));
   return result;
+}
+
+// "filing" loses its i and lands as the real word "fling". Change it
+// only in filing contexts, so the verb "fling" stays.
+export function restoreFilingLigature(text) {
+  return String(text).replace(/\b([Ff])ling\b/g, (match, first, offset, whole) => {
+    const before = whole.slice(Math.max(0, offset - 24), offset);
+    const after = whole.slice(offset + match.length, offset + match.length + 24);
+    if (/^\s+deadline\b/i.test(after)) return `${first}iling`;
+    if (/\d+-day\s+$/i.test(before)) return `${first}iling`;
+    if (/\b(?:the|a|an|this|that|each|any)\s+$/i.test(before)) return `${first}iling`;
+    if (/^\s+of\b/i.test(after)) return `${first}iling`;
+    return match;
+  });
 }
