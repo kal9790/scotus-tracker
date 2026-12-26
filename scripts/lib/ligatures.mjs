@@ -18,6 +18,67 @@ import { createRequire } from "node:module";
 const require = createRequire(import.meta.url);
 const DICTIONARY = new Set(require("wordlist-english").english);
 
+// wordlist-english omits several Court spellings that the official PDFs
+// print with fi/fl ligatures. These were checked against the printed
+// slip or preliminary-print opinions, not guessed from the text layer.
+const SUPPLEMENTAL_WORDS = new Set([
+  "affirmance",
+  "antitrafficking",
+  "chaffin",
+  "chafin",
+  "conflate",
+  "conflated",
+  "conflates",
+  "conflating",
+  "dataflux",
+  "factfinder",
+  "factfinders",
+  "factfinding",
+  "feature",
+  "features",
+  "filing",
+  "filings",
+  "fit",
+  "fits",
+  "fitting",
+  "floodgate",
+  "floodgates",
+  "fulfill",
+  "fulfilled",
+  "fulfilling",
+  "fulfills",
+  "granfinanciera",
+  "hilfiger",
+  "inefficacious",
+  "nonsuperfluous",
+  "postconfinement",
+  "recodified",
+  "rifle",
+  "rifles",
+  "superfluous",
+  "traffic",
+  "trafficking",
+]);
+
+const NAME_LIGATURES = new Map([
+  ["chafn", "Chafin"],
+  ["chaffn", "Chaffin"],
+  ["datafux", "Dataflux"],
+  ["granfnanciera", "Granfinanciera"],
+  ["hilfger", "Hilfiger"],
+]);
+
+// Printed opinions checked on supremecourt.gov. The text layer dropped a
+// ligature or a hyphen; the page itself still shows the ordinary spelling.
+const VERIFIED_TOKENS = new Map([
+  ["fleatures", "features"],
+  ["ineffcatious", "inefficacious"],
+  ["americancontrolled", "American-controlled"],
+  ["blockburgersurmounting", "Blockburger-surmounting"],
+  ["constructiverealization", "constructive-realization"],
+  ["individualizedexplanation", "individualized-explanation"],
+]);
+
 export const ligatureLog = {
   replacements: [],
   ambiguous: [],
@@ -57,7 +118,7 @@ function candidatesFor(lower) {
     if (lower[index] !== "f") continue;
     for (const letter of ["i", "l"]) {
       const next = `${lower.slice(0, index + 1)}${letter}${lower.slice(index + 1)}`;
-      if (DICTIONARY.has(next)) found.add(next);
+      if (isDictionaryWord(next)) found.add(next);
     }
   }
   return [...found];
@@ -65,7 +126,16 @@ function candidatesFor(lower) {
 
 export function repairLigatureToken(core) {
   const lower = core.toLowerCase();
-  if (DICTIONARY.has(lower)) return { text: core, status: "word" };
+  const named = NAME_LIGATURES.get(lower);
+  if (named) return { text: applyCase(core, named.toLowerCase()), status: "replaced", from: core, to: applyCase(core, named.toLowerCase()) };
+  const verified = VERIFIED_TOKENS.get(lower);
+  if (verified) {
+    const text = verified.includes("-") || verified[0] === verified[0].toUpperCase()
+      ? verified
+      : applyCase(core, verified);
+    return { text, status: "replaced", from: core, to: text };
+  }
+  if (isDictionaryWord(lower)) return { text: core, status: "word" };
   if (core.length < 4) return { text: core, status: "short" };
   if (isProtectedName(core)) return { text: core, status: "name" };
   const candidates = candidatesFor(lower);
@@ -93,13 +163,13 @@ export function repairBracketLigatures(text) {
 function insertLigatureLetter(letters) {
   if (letters.length < 3 || letters.length > 28) return null;
   const lower = letters.toLowerCase();
-  if (DICTIONARY.has(lower)) return null;
+  if (isDictionaryWord(lower)) return null;
   const found = new Set();
   for (let index = 0; index < lower.length; index += 1) {
     if (lower[index] !== "f") continue;
     for (const letter of ["i", "l"]) {
       const next = `${lower.slice(0, index + 1)}${letter}${lower.slice(index + 1)}`;
-      if (DICTIONARY.has(next)) found.add(next);
+      if (isDictionaryWord(next)) found.add(next);
     }
   }
   if (found.size !== 1) return null;
@@ -145,13 +215,13 @@ export function repairHoldingLigatures(text) {
     const lower = token.toLowerCase();
     if (lower === "fx") return applyCase(token, "fix");
     if (token.length === 2) return token;
-    if (DICTIONARY.has(lower) || !lower.includes("f")) return token;
+    if (isDictionaryWord(lower) || !lower.includes("f")) return token;
     const found = new Set();
     for (let index = 0; index < lower.length; index += 1) {
       if (lower[index] !== "f") continue;
       for (const letter of ["i", "l"]) {
         const next = `${lower.slice(0, index + 1)}${letter}${lower.slice(index + 1)}`;
-        if (DICTIONARY.has(next)) found.add(next);
+        if (isDictionaryWord(next)) found.add(next);
       }
     }
     if (found.size !== 1) return token;
@@ -162,23 +232,34 @@ export function repairHoldingLigatures(text) {
 const DICTIONARY_WORDS = DICTIONARY;
 
 export function isDictionaryWord(word) {
-  return DICTIONARY_WORDS.has(String(word).toLowerCase());
+  const lower = String(word).toLowerCase();
+  return DICTIONARY_WORDS.has(lower) || SUPPLEMENTAL_WORDS.has(lower);
 }
 
 // A line-break hyphen is usually a split word ("jurisdic-" / "tion").
 // When both sides are already words, the hyphen belongs to a compound
 // that happened to wrap ("aggregate-" / "benefits").
+// "con-fates" is the wrap of "conflates" after the fl ligature dropped.
 export function joinHyphenatedWords(leftWord, rightWord) {
   const combined = `${leftWord}${rightWord}`;
   if (isDictionaryWord(combined)) return combined;
+  const repaired = repairLigatureToken(combined);
+  if (repaired.status === "replaced") return repaired.text;
   if (isDictionaryWord(leftWord) && isDictionaryWord(rightWord)) {
     return `${leftWord}-${rightWord}`;
   }
   return combined;
 }
 
+export function repairHyphenatedLigatures(text) {
+  return String(text).replace(/\b([A-Za-z]+)-([A-Za-z]+)\b/g, (token, left, right) => {
+    const joined = joinHyphenatedWords(left, right);
+    return joined;
+  });
+}
+
 export function repairLigatures(text) {
-  return String(text).replace(/[A-Za-z]{4,}/g, (token) => {
+  const named = String(text).replace(/[A-Za-z]{4,}/g, (token) => {
     const result = repairLigatureToken(token);
     if (result.status === "replaced") {
       const entry = { from: token, to: result.text };
@@ -195,6 +276,7 @@ export function repairLigatures(text) {
     }
     return token;
   });
+  return repairHyphenatedLigatures(named);
 }
 
 // "filed" loses its i and lands as the real word "fled". Change it when the
@@ -231,13 +313,69 @@ export function restoreFiledInContext(text) {
 // "filing" loses its i and lands as the real word "fling". Change it
 // only in filing contexts, so the verb "fling" stays.
 export function restoreFilingLigature(text) {
-  return String(text).replace(/\b([Ff])ling\b/g, (match, first, offset, whole) => {
-    const before = whole.slice(Math.max(0, offset - 24), offset);
-    const after = whole.slice(offset + match.length, offset + match.length + 24);
-    if (/^\s+deadline\b/i.test(after)) return `${first}iling`;
-    if (/\d+-day\s+$/i.test(before)) return `${first}iling`;
-    if (/\b(?:the|a|an|this|that|each|any)\s+$/i.test(before)) return `${first}iling`;
-    if (/^\s+of\b/i.test(after)) return `${first}iling`;
+  let result = String(text).replace(/\b([Ff])lings?\b/g, (match, first, offset, whole) => {
+    const before = whole.slice(Math.max(0, offset - 28), offset);
+    const after = whole.slice(offset + match.length, offset + match.length + 28);
+    const plural = /s$/i.test(match);
+    const filing = `${first}iling${plural ? "s" : ""}`;
+    if (/^\s+(?:deadline|suit|notice|notices|cabinet|cabinets)\b/i.test(after)) return filing;
+    if (/\d+-day\s+$/i.test(before)) return filing;
+    if (/\b(?:the|a|an|this|that|each|any|of|for|before|from|by|after|successive|premature|habeas|second|required|new|single|time)\s+$/i.test(before)) {
+      return filing;
+    }
+    if (/['’]s\s+$/i.test(before)) return filing;
+    if (/,\s+$/.test(before)) return filing;
+    if (/^\s+(?:of|cannot|qualifies|does|periodic)\b/i.test(after)) return filing;
+    if (/\bsuch as\s+$/i.test(before)) return filing;
     return match;
   });
+  return result;
+}
+
+// "flatly" loses its l and lands as the real word "fatly". The printed
+// opinions use "flatly" as a sentence adverb. "fatly" stays only if it
+// is not in that adverbial position.
+export function restoreFlatlyLigature(text) {
+  return String(text).replace(/\b([Ff])atly\b(?=\s+(?:[“"‘']|overrule|prevent|contradict|reject|inconsistent|wrong|incorrect))/g, (_, first) => `${first}latly`);
+}
+
+// "fit" loses its i and lands as "ft". A measurement such as "10 ft"
+// stays. Every saved syllabus use of bare "ft" is the verb or noun "fit".
+export function restoreFitLigature(text) {
+  return String(text).replace(/(^|[^0-9])\bft\b/g, "$1fit");
+}
+
+// "rifle" loses its l. "rife" is a real word, so change it only in the
+// firearm phrases the syllabi actually print.
+export function restoreRifleLigature(text) {
+  return String(text)
+    .replace(/\brifes\b/gi, (match) => (match[0] === "R" ? "Rifles" : "rifles"))
+    .replace(/\bNew York State Rife\b/g, "New York State Rifle")
+    .replace(/\brife(?='s\b|\b)/gi, (match, offset, whole) => {
+      const window = whole.slice(Math.max(0, offset - 40), offset + match.length + 40);
+      if (/\brife with\b/i.test(window)) return match;
+      if (/\b(?:automatic|semiautomatic|bump|shooter|trigger|stock|grip|firearm|machinegun)\b/i.test(window)) {
+        return match[0] === "R" ? "Rifle" : "rifle";
+      }
+      return match;
+    });
+}
+
+export function restoreFlurryLigature(text) {
+  return String(text).replace(/\bfurry of\b/gi, (match) => match.replace(/furry/i, "flurry"));
+}
+
+export function repairSavedOpinionText(text) {
+  if (text == null) return text;
+  return restoreFlurryLigature(
+    restoreRifleLigature(
+      restoreFitLigature(
+        restoreFlatlyLigature(
+          restoreFilingLigature(
+            restoreFiledInContext(repairBracketLigatures(repairHoldingLigatures(String(text)))),
+          ),
+        ),
+      ),
+    ),
+  );
 }

@@ -8,6 +8,8 @@
 // was already saved — confirmed, unconfirmed, or unsigned — stays, including
 // its PDF link, until a later run can actually read the new file.
 
+import { preferSavedHolding } from "./holding-quality.mjs";
+
 const LINEUP_FIELDS = [
   "pdfUrl",
   "voteStatus",
@@ -55,7 +57,8 @@ export function mergeRefreshedOpinion(previous, next, options = {}) {
   }
   if (!previous) return { opinion: next, preserved: false, reason: null };
   const opinion = { ...next };
-  const keptHolding = !opinion.holding && previous.holding;
+  const keptHolding = (!opinion.holding && previous.holding)
+    || preferSavedHolding(previous.holding, opinion.holding);
   const keptDisposition = !opinion.disposition && previous.disposition;
   if (keptHolding) {
     opinion.holding = previous.holding;
