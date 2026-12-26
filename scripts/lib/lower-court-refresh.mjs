@@ -21,6 +21,7 @@ import {
   verifyCadcPdf,
   verifyGovinfoPackage,
 } from "./lower-court.mjs";
+import { lowerCourtRefreshSafe, preserveLowerCourtRecord } from "./preserve-lower-court.mjs";
 
 const execFileAsync = promisify(execFile);
 
@@ -176,8 +177,11 @@ export async function refreshLowerCourts({ root, cases, pending = null, refresh 
         retrieved,
       });
     }
+    record = preserveLowerCourtRecord(previous[job.docket], record);
     records[job.docket] = record;
-    await writeJson(recordFile, { version: CACHE_VERSION, record });
+    if (record.status !== "unread") {
+      await writeJson(recordFile, { version: CACHE_VERSION, record });
+    }
     if (onProgress) onProgress({ index, total: list.length, docket: job.docket, status: record.status, pdfs: record.opinions?.length ?? 0 });
   }
 
@@ -186,6 +190,13 @@ export async function refreshLowerCourts({ root, cases, pending = null, refresh 
   }
 
   const ordered = Object.fromEntries(Object.entries(records).sort(([a], [b]) => a.localeCompare(b)));
+  const safety = lowerCourtRefreshSafe(previous, ordered);
+  if (!safety.ok) {
+    console.error(`Lower-court refresh refused to write (${safety.reason}). The previous lower-court file was left in place.`);
+    const decided = summarizeLowerCourts(previous, cases);
+    const argued = summarizeLowerCourts(previous, pendingFile?.pending ?? []);
+    return { retrieved, api: Boolean(apiKey), decided, argued, records: previous, refused: true };
+  }
   const tmp = `${outFile}.tmp`;
   await mkdir(path.dirname(outFile), { recursive: true });
   await writeFile(tmp, `${JSON.stringify(ordered, null, 2)}\n`);

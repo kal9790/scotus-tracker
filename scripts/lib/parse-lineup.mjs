@@ -18,6 +18,10 @@ import {
   repairLigatures,
   restoreFiledInContext,
   restoreFilingLigature,
+  restoreFitLigature,
+  restoreFlatlyLigature,
+  restoreFlurryLigature,
+  restoreRifleLigature,
 } from "./ligatures.mjs";
 
 const LAST_NAMES = JUSTICES.map((justice) => justice.lastName).join("|");
@@ -826,6 +830,7 @@ const HOLDING_WRAP = 63;
 
 function isRunningHeadLine(line) {
   if (/^(?:syllabus|opinion of the court|per curiam)$/i.test(line)) return true;
+  if (/page proof pending publication/i.test(line) && line.replace(/page proof pending publication/ig, "").trim() === "") return true;
   if (/^page proof pending publication$/i.test(line)) return true;
   if (/^(?:\d{1,4}\s+)?cite as:/i.test(line)) return true;
   if (/^october term\b/i.test(line)) return true;
@@ -861,6 +866,7 @@ function syllabusContentLines(rawText) {
   for (const rawLine of text.split(/\r?\n/)) {
     const softBreak = /[A-Za-z]\u00ad\s*$/.test(rawLine);
     let line = rawLine.replace(/\u00ad/g, "").replace(/\uE405/g, "fi").trim();
+    line = line.replace(/Page\s+Proof\s+Pending\s+Publication/gi, " ").replace(/\s+/g, " ").trim();
     if (!line) continue;
     if (isRunningHeadLine(line) || isCaptionLine(line)) continue;
     if (softBreak && !line.endsWith("-")) line = `${line}-`;
@@ -1056,6 +1062,7 @@ function polishHoldingParagraphs(paragraphs) {
 
 function stripHoldingArtifacts(text) {
   let result = stripPrintProduction(text);
+  result = result.replace(/Page\s+Proof\s+Pending\s+Publication/gi, " ");
   result = result.replace(new RegExp(String.raw`(?:^|\s)\d{0,3}\s*${CITE_AS}`, "gi"), " ");
   result = result.replace(/([a-z]{2,})Cite as:\s*\d+\s+U\.\s*S\.\s+(?:_+\s*)?\d*\s*\(\d{4}\)(?:\s+\d+)?\s*([a-z]{2,})/gi, "$1$2");
   // A running caption can land in the middle of a holding sentence:
@@ -1068,8 +1075,16 @@ function stripHoldingArtifacts(text) {
 }
 
 function finishHoldingText(text) {
-  return restoreFilingLigature(
-    restoreFiledInContext(repairBracketLigatures(repairHoldingLigatures(stripHoldingArtifacts(text)))),
+  return restoreFlurryLigature(
+    restoreRifleLigature(
+      restoreFitLigature(
+        restoreFlatlyLigature(
+          restoreFilingLigature(
+            restoreFiledInContext(repairBracketLigatures(repairHoldingLigatures(stripHoldingArtifacts(text)))),
+          ),
+        ),
+      ),
+    ),
   );
 }
 

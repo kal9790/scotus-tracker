@@ -488,6 +488,10 @@ test("dropped ligature letters are restored only when one dictionary word fits",
   assert.equal(repairLigatureToken("offcial").text, "official");
   assert.equal(repairLigatureToken("fnding").text, "finding");
   assert.equal(repairLigatureToken("affrmed").text, "affirmed");
+  assert.equal(repairLigatureToken("affrmance").text, "affirmance");
+  assert.equal(repairLigatureToken("Chafn").text, "Chafin");
+  assert.equal(repairLigatureToken("Chaffn").text, "Chaffin");
+  assert.equal(repairLigatureToken("factfnder").text, "factfinder");
   assert.equal(repairLigatureToken("Offcial").text, "Official");
   assert.equal(repairLigatureToken("fled").text, "fled");
   assert.equal(repairLigatureToken("fling").text, "fling");
