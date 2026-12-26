@@ -31,6 +31,7 @@ import { extractDisposition } from "./lib/disposition.mjs";
 import { indexPdfTerm, indexTermYear, parseIndex } from "./lib/opinion-index.mjs";
 import { ensureVoteDispositions } from "./lib/vote-disposition.mjs";
 import { extractHolding, parseLineup } from "./lib/parse-lineup.mjs";
+import { extractPdfText } from "./lib/pdf-text.mjs";
 import { mergeRefreshedOpinion, readFailureWarning } from "./lib/preserve-lineup.mjs";
 import { formatReport, refreshLowerCourts } from "./lib/lower-court-refresh.mjs";
 import { refreshPending } from "./lib/pending.mjs";
@@ -113,10 +114,7 @@ async function downloadPdf(url, file) {
 }
 
 async function pdfText(file) {
-  const { stdout } = await execFileAsync("pdftotext", ["-raw", file, "-"], {
-    maxBuffer: 20 * 1024 * 1024,
-  });
-  return stdout;
+  return extractPdfText(file);
 }
 
 async function mapPool(items, limit, worker) {

@@ -257,6 +257,22 @@ test("a saved lineup that has no vote disposition gets one without losing the ju
   assert.equal(opinion.judgmentSplit, "2-1");
 });
 
+test("a degraded holding does not replace a saved readable holding", () => {
+  const previous = {
+    ...confirmed,
+    holding: "The Court rejects the County's argument that it may avoid paying just compensation when the State does the taking.",
+    holdingLead: "The Court rejects the County's argument that it may avoid paying just compensation when the State does the taking.",
+  };
+  const next = {
+    ...previous,
+    holding: "The Court rejects the County's argument that it may avoid paying just compensation whentheStatedoesthetaking.",
+    holdingLead: "The Court rejects the County's argument that it may avoid paying just compensation whentheStatedoesthetaking.",
+  };
+  const merged = mergeRefreshedOpinion(previous, next);
+  assert.equal(merged.preserved, true);
+  assert.equal(merged.opinion.holding, previous.holding);
+});
+
 test("a case that was not confirmed takes the new PDF", () => {
   const previous = { ...confirmed, voteStatus: "unconfirmed", justices: null };
   const next = { ...previous, pdfUrl: "https://www.supremecourt.gov/opinions/26pdf/25-459_new_o7jp.pdf", name: "Salazar v. Paramount Global" };
