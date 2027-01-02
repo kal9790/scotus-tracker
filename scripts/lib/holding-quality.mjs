@@ -2,6 +2,7 @@
 // saved holding with glued words, a running header, or a dropped ligature.
 
 const PAGE_PROOF = /Page\s+Proof\s+Pending\s+Publication/i;
+const PAGE_PROOF_TOKENS = ["Proof", "Pending", "Publication"];
 const LONG_TOKEN = /\b[A-Za-z]{22,}\b/;
 const GLUED_WORDS = /\b(?:toelectoral|Trumpfailed|requireseekingrecon|whentheState|providingbenefits)\b/i;
 const LIGATURE_TYPOS = [
@@ -12,6 +13,8 @@ const LIGATURE_TYPOS = [
   /\bfactfnd(?:er|ers|ing)?\b/i,
   /\bGranfnanciera\b/,
   /\bfleatures\b/i,
+  /\bflesharing\b/,
+  /\bfle-sharing\b/,
   /\bfurry of\b/i,
   /\bineffcatious\b/i,
   /\b(?:Americancontrolled|Blockburgersurmounting|constructiverealization|individualizedexplanation)\b/,
@@ -30,11 +33,16 @@ const LIGATURE_TYPOS = [
   /(?:^|[^0-9])\bft\b/,
 ];
 
+function scatteredPageProof(text) {
+  const value = String(text || "");
+  return PAGE_PROOF_TOKENS.every((token) => new RegExp(`\\b${token}\\b`).test(value));
+}
+
 export function holdingDefects(text) {
   const value = String(text || "");
   const defects = [];
   if (!value) return defects;
-  if (PAGE_PROOF.test(value)) defects.push("page-proof-header");
+  if (PAGE_PROOF.test(value) || scatteredPageProof(value)) defects.push("page-proof-header");
   if (LONG_TOKEN.test(value)) defects.push("run-together-token");
   if (GLUED_WORDS.test(value)) defects.push("glued-words");
   for (const pattern of LIGATURE_TYPOS) {

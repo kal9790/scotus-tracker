@@ -50,9 +50,11 @@ jobs:
         if: steps.season.outputs.skip != 'true'
         run: npm ci
 
-      - name: Save the current lower-court file for the safety check
+      - name: Save the current data files for the safety check
         if: steps.season.outputs.skip != 'true'
-        run: cp src/data/lower-courts.json /tmp/lower-courts.before.json
+        run: |
+          cp src/data/cases.json /tmp/cases.before.json
+          cp src/data/lower-courts.json /tmp/lower-courts.before.json
 
       - name: Refresh from supremecourt.gov
         if: steps.season.outputs.skip != 'true'
@@ -61,6 +63,7 @@ jobs:
       - name: Refuse a refresh that wiped saved data or degraded holdings
         if: steps.season.outputs.skip != 'true'
         env:
+          BASELINE_CASES: /tmp/cases.before.json
           BASELINE_LOWER_COURTS: /tmp/lower-courts.before.json
         run: npm run validate:refresh
 

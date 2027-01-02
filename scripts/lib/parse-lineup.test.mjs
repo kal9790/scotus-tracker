@@ -1056,6 +1056,71 @@ Per Curiam.
   assert.doesNotMatch(holding.holding, /DEPARTMENT OF HOMELAND SECURITY/);
 });
 
+test("scattered page-proof tokens stay out of the Barbara lineup and holding", () => {
+  const text = `
+Roberts, C. J., delivered the opinion of the Court, in which Sotomayor, Kagan, Barrett, and Jackson, JJ., joined. Jackson, J., filed a concurring opinion, in which Sotomayor, J., joined as to the introduction and Part I, post, p. 751. Kavanaugh, J., filed an opinion concurring in the judgment and dissenting in part, post, p. 770. Thomas, J., filed a dissenting opinion, in which Gorsuch, J., joined, post, p. 778. Alito, J., post, p. Page 867, and Proof J., post, p. Pending 904, filed dissenting Publication opinions.
+Solicitor General Sauer argued the cause for petitioners.
+`;
+  const result = parseLineup(text, { slipAuthorLastName: "Roberts", docket: "25-365" });
+  assert.doesNotMatch(result.lineupSentence ?? "", /\bPage\b|\bProof\b|\bPending\b|\bPublication\b/);
+  assert.doesNotMatch(result.lineupSentence ?? "", /Solicitor General|Solici tor/);
+});
+
+test("counsel text after a split Solicitor ligature is cut from the lineup", () => {
+  const text = `
+Roberts, C. J., delivered the opinion of the Court, in which Thomas, Gorsuch, Kavanaugh, and Barrett, JJ., joined, and in which Alito, J., joined as to Parts I and II–B. Thomas, J., filed a concurring opinion, post, p. 526. Barrett, J., filed a concurring opinion, in which Thomas, J., joined, post, p. 547. Alito, J., filed an opinion concurring in part and concurring in the judgment, post, p. 557. Sotomayor, J., filed a dissenting opinion, in which Jackson, J., joined in full, and in which Kagan, J., joined as to Parts I–IV, post, p. 578. Kagan, J., filed a dissenting opinion, post, p. 607. Solici tor General Prelogar argued the cause for the United States.
+`;
+  const result = parseLineup(text, { slipAuthorLastName: "Roberts", docket: "23-477" });
+  assert.equal(result.voteStatus, "complete");
+  assert.match(result.lineupSentence, /post, p\. 607\./);
+  assert.doesNotMatch(result.lineupSentence, /Solici|Solicitor General|Prelogar/);
+});
+
+test("a holding that mentions the Solicitor General is not cut off there", () => {
+  const syllabus = `
+Held: Universal injunctions likely exceed the equitable authority that Congress has given to federal courts.
+(a) The Solicitor General has asked the Court to consider the propriety of this expansive remedy.
+Roberts, C. J., delivered the opinion of the Court.
+`;
+  const holding = extractHolding(syllabus);
+  assert.ok(holding);
+  assert.match(holding.holding, /Solicitor General has asked the Court/);
+});
+
+test("Cox restores the file-sharing ligature and hyphen", () => {
+  const syllabus = `
+Held: In Grokster, where fle-sharing software companies promoted and marketed their software as a tool to infringe copyrights, the provider was liable.
+Thomas, J., delivered the opinion of the Court.
+`;
+  const holding = extractHolding(syllabus);
+  assert.ok(holding);
+  assert.match(holding.holding, /file-sharing software/);
+  assert.doesNotMatch(holding.holding, /flesharing|fle-sharing/);
+});
+
+test("section signs and closing quotes keep the saved spacing", () => {
+  const syllabus = `
+Held: The statute, 18 U. S. C. § 102, asks whether the firing was “because of ” the protected trait.
+Roberts, C. J., delivered the opinion of the Court.
+`;
+  const holding = extractHolding(syllabus);
+  assert.ok(holding);
+  assert.match(holding.holding, /§102/);
+  assert.match(holding.holding, /“because of”/);
+  assert.doesNotMatch(holding.holding, /§ 102|because of ”/);
+});
+
+test("West Virginia holding drops interleaved page-proof tokens", () => {
+  const syllabus = `
+Held: Title IX allows a sex-based classification is Page generally permissible—but Proof Pending not as applied to those Publication biological males who identify as female.
+Kavanaugh, J., delivered the opinion of the Court.
+`;
+  const holding = extractHolding(syllabus);
+  assert.ok(holding);
+  assert.doesNotMatch(holding.holding, /\bPage\b|\bProof\b|\bPending\b|\bPublication\b/);
+  assert.match(holding.holding, /sex-based classification is generally permissible/);
+});
+
 test("a wrapped compound keeps its hyphen, and a filing ligature is restored", () => {
   const syllabus = `
 Held: Servicemembers may use either GI Bill, in any order, up to §3695(a)'s 48-month aggregate-

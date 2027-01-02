@@ -321,8 +321,10 @@ async function main() {
     const why = item.reason === "decree"
       ? "the linked PDF is a decree, not the opinion, so the opinion PDF stays"
       : item.reason === "syllabus"
-        ? "the linked PDF has no syllabus holding, so the saved holding stays"
-        : "the linked PDF did not yield a confirmed lineup, so the saved lineup stays";
+        ? "the saved holding stays"
+        : item.reason === "lineup"
+          ? "the saved lineup stays"
+          : "the linked PDF did not yield a confirmed lineup, so the saved lineup stays";
     const kept = item.reason === "syllabus" ? "syllabus text" : "confirmed lineup";
     console.log(`Kept the ${kept} for ${item.docket} ${item.name}; ${why}.`);
   }
