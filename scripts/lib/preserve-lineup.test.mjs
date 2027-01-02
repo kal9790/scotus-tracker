@@ -67,7 +67,7 @@ test("a newly linked PDF that does not confirm a lineup keeps the saved one", ()
   assert.equal(merged.opinion.name, next.name);
 });
 
-test("a confirmed reading of the new PDF replaces the saved lineup", () => {
+test("a confirmed reading of the new PDF does not rewrite a saved lineup", () => {
   const next = {
     ...confirmed,
     pdfUrl: "https://www.supremecourt.gov/opinions/23pdf/22-915new_ihdk.pdf",
@@ -77,10 +77,10 @@ test("a confirmed reading of the new PDF replaces the saved lineup", () => {
     justices: [{ lastName: "Roberts", role: "majority_author" }],
   };
   const merged = mergeRefreshedOpinion(confirmed, next);
-  assert.equal(merged.preserved, false);
-  assert.equal(merged.opinion.pdfUrl, next.pdfUrl);
-  assert.equal(merged.opinion.split, "8-1");
-  assert.equal(merged.opinion.justices[0].lastName, "Roberts");
+  assert.equal(merged.preserved, true);
+  assert.equal(merged.opinion.split, "5-4");
+  assert.equal(merged.opinion.justices[0].lastName, "Jackson");
+  assert.equal(merged.opinion.lineupSentence, confirmed.lineupSentence);
 });
 
 test("a decree link does not overwrite a confirmed lineup even if the decree text parses", () => {

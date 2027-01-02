@@ -5,6 +5,7 @@ import test from "node:test";
 import { fileURLToPath } from "node:url";
 import { holdingDefects } from "./holding-quality.mjs";
 import { countLowerCourtPdfs, countPopulatedLowerCourts } from "./preserve-lower-court.mjs";
+import { counselInLineup, droppedLigatureTokens } from "./refresh-quality.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 
@@ -15,6 +16,12 @@ test("saved holdings have no Page Proof headers, glued words, or missing-ligatur
     for (const field of ["holding", "holdingLead", "lineupSentence"]) {
       const defects = holdingDefects(item[field]);
       if (defects.length) failures.push(`${item.docket} ${field}: ${defects.join(", ")}`);
+      if (droppedLigatureTokens(item[field]).length) {
+        failures.push(`${item.docket} ${field}: dropped ligature`);
+      }
+    }
+    if (counselInLineup(item.lineupSentence)) {
+      failures.push(`${item.docket} lineupSentence: counsel text`);
     }
   }
   assert.deepEqual(failures, []);

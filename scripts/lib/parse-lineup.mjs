@@ -23,6 +23,7 @@ import {
   restoreFlurryLigature,
   restoreRifleLigature,
 } from "./ligatures.mjs";
+import { stripPageProofArtifacts } from "./pdf-text.mjs";
 
 const LAST_NAMES = JUSTICES.map((justice) => justice.lastName).join("|");
 const NAME_RE = new RegExp(`\\b(${LAST_NAMES})\\b`, "g");
@@ -47,11 +48,11 @@ export function normalizeOpinionText(text) {
   cleaned = cleaned.replace(/ﬁ/g, "fi").replace(/ﬂ/g, "fl");
   cleaned = cleaned.replace(/\uE405/g, "fi");
   cleaned = stripPrintProduction(cleaned);
+  cleaned = stripPageProofArtifacts(cleaned);
   // Slip PDFs often break a word with a hyphen at the end of a line.
   // Do this before the general join, or "applica-\nPer Curiam\ntion" becomes "applicPer".
   cleaned = cleaned.replace(/([A-Za-z]{2,})-\s*(?:\r?\n\s*)?Per Curiam\s*(?:\r?\n\s*)?([a-z]{2,})/g, "$1$2");
   cleaned = cleaned.replace(/([A-Za-z])-\r?\n\s*([A-Za-z])/g, "$1$2");
-  cleaned = cleaned.replace(/Page\s+Proof\s+Pending\s+Publication/gi, " ");
   cleaned = cleaned.replace(/\s+/g, " ").trim();
   // Running heads sit in the middle of the lineup once line breaks are gone:
   // "Cite as", "Syllabus", "Opinion of the Court", a page's case name.
@@ -90,9 +91,22 @@ function stripRunningHeads(text) {
     " ",
   );
   result = stripPrintProduction(result);
+  result = stripPageProofArtifacts(result);
   result = stripCaptions(result);
+  result = stabilizeOpinionSpacing(result);
   result = result.replace(/\s+/g, " ").trim();
   return restoreFiledInContext(repairLigatures(result));
+}
+
+// Saved syllabus text keeps "§102" and "because of”". Later extractors
+// sometimes insert a space after the section sign or before a closing
+// quote. Collapse those so a quiet refresh does not rewrite the file.
+export function stabilizeOpinionSpacing(text) {
+  return String(text || "")
+    .replace(/§\s+(?=[\dA-Za-z])/g, "§")
+    .replace(/\[\s+\]/g, "[]")
+    .replace(/[“"]\s+/g, (match) => match.trim())
+    .replace(/\s+([”"])/g, "$1");
 }
 
 // Bound-volume preliminary prints carry a press footer on every page:
@@ -207,6 +221,7 @@ function isNoiseTail(tail) {
   const trimmed = tail.trim().replace(/[.,\s]+$/, "");
   if (!trimmed) return false;
   if (/\breargued\b|\bargued the cause\b|\bon the briefs\b/i.test(trimmed)) return true;
+  if (/\bSolici\s*tor\s+General\b/i.test(trimmed)) return true;
   if (/\b(delivered|announced|filed|joined|took|concurr|dissent)\b/i.test(trimmed)) return false;
   if (/^\d+$/.test(trimmed)) return false;
   if (/^[A-Z]$/.test(trimmed)) return true;
@@ -391,7 +406,8 @@ function extractLineupChunk(flat) {
   ].filter((index) => index > 40);
   const stopsAlso = [
     rest.search(/\bCounsel\b/),
-    rest.search(/\bSolicitor General\b/),
+    rest.search(/\bSolici\s*tor\s+General\b/i),
+    rest.search(/\bDeputy\s+Solici\s*tors?\s+General\b/i),
     rest.search(/\b(?:re)?argued\b/i),
     rest.search(/\bSUPREME COURT OF THE UNITED STATES\b/),
     rest.search(/\bON APPLICATION\b/),
@@ -832,6 +848,7 @@ function isRunningHeadLine(line) {
   if (/^(?:syllabus|opinion of the court|per curiam)$/i.test(line)) return true;
   if (/page proof pending publication/i.test(line) && line.replace(/page proof pending publication/ig, "").trim() === "") return true;
   if (/^page proof pending publication$/i.test(line)) return true;
+  if (/^(?:page|proof|pending|publication)$/i.test(line)) return true;
   if (/^(?:\d{1,4}\s+)?cite as:/i.test(line)) return true;
   if (/^october term\b/i.test(line)) return true;
   if (/^\d{1,4}\s+october term\b/i.test(line)) return true;
@@ -866,7 +883,7 @@ function syllabusContentLines(rawText) {
   for (const rawLine of text.split(/\r?\n/)) {
     const softBreak = /[A-Za-z]\u00ad\s*$/.test(rawLine);
     let line = rawLine.replace(/\u00ad/g, "").replace(/\uE405/g, "fi").trim();
-    line = line.replace(/Page\s+Proof\s+Pending\s+Publication/gi, " ").replace(/\s+/g, " ").trim();
+    line = stripPageProofArtifacts(line).replace(/\s+/g, " ").trim();
     if (!line) continue;
     if (isRunningHeadLine(line) || isCaptionLine(line)) continue;
     if (softBreak && !line.endsWith("-")) line = `${line}-`;
@@ -1062,7 +1079,8 @@ function polishHoldingParagraphs(paragraphs) {
 
 function stripHoldingArtifacts(text) {
   let result = stripPrintProduction(text);
-  result = result.replace(/Page\s+Proof\s+Pending\s+Publication/gi, " ");
+  result = stripPageProofArtifacts(result);
+  result = stabilizeOpinionSpacing(result);
   result = result.replace(new RegExp(String.raw`(?:^|\s)\d{0,3}\s*${CITE_AS}`, "gi"), " ");
   result = result.replace(/([a-z]{2,})Cite as:\s*\d+\s+U\.\s*S\.\s+(?:_+\s*)?\d*\s*\(\d{4}\)(?:\s+\d+)?\s*([a-z]{2,})/gi, "$1$2");
   // A running caption can land in the middle of a holding sentence:
@@ -1120,6 +1138,7 @@ export function extractHolding(rawText) {
   }
 
   const paragraphs = polishHoldingParagraphs(paragraphsFromLines(collected))
+    .map((paragraph) => stripPageProofArtifacts(paragraph).replace(/\s+/g, " ").trim())
     .filter((paragraph) => paragraph.length >= 20);
   if (!paragraphs.length) return null;
   const holding = paragraphs.join("\n\n");

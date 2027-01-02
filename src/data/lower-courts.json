@@ -8087,5 +8087,178 @@
     "retrieved": "2026-12-19",
     "status": "pdf",
     "noteCode": "pdf-govinfo"
+  },
+  "25-1103": {
+    "docket": "25-1103",
+    "docketPageUrl": "https://www.supremecourt.gov/docket/docketfiles/html/public/25-1103.html",
+    "lowerCourt": "United States Court of Appeals for the District of Columbia Circuit",
+    "caseNumbers": [
+      "25-5130"
+    ],
+    "decisionDate": "2025-07-14",
+    "decisionDateRaw": "July 14, 2025",
+    "courtKind": "dc-circuit",
+    "courtCode": "cadc",
+    "opinions": [],
+    "unresolvedNumbers": [
+      "25-5130"
+    ],
+    "retrieved": "2027-01-02",
+    "status": "unavailable",
+    "noteCode": "dc-missing"
+  },
+  "25-1343": {
+    "docket": "25-1343",
+    "docketPageUrl": "https://www.supremecourt.gov/docket/docketfiles/html/public/25-1343.html",
+    "lowerCourt": "United States Court of Appeals for the Fourth Circuit",
+    "caseNumbers": [
+      "24-2070"
+    ],
+    "decisionDate": "2025-09-02",
+    "decisionDateRaw": "September 2, 2025",
+    "courtKind": "circuit",
+    "courtCode": "ca4",
+    "opinions": [
+      {
+        "caseNumbers": [
+          "24-2070"
+        ],
+        "packageId": "USCOURTS-ca4-24-02070",
+        "pdfUrl": "https://www.govinfo.gov/content/pkg/USCOURTS-ca4-24-02070/pdf/USCOURTS-ca4-24-02070-0.pdf",
+        "modsUrl": "https://www.govinfo.gov/metadata/pkg/USCOURTS-ca4-24-02070/mods.xml",
+        "source": "govinfo",
+        "publication": "published",
+        "publicationTerm": "published"
+      }
+    ],
+    "unresolvedNumbers": [],
+    "retrieved": "2027-01-02",
+    "status": "pdf",
+    "noteCode": "pdf-govinfo"
+  },
+  "25-1408": {
+    "docket": "25-1408",
+    "docketPageUrl": "https://www.supremecourt.gov/docket/docketfiles/html/public/25-1408.html",
+    "lowerCourt": "United States Court of Appeals for the Fourth Circuit",
+    "caseNumbers": [
+      "25-1439"
+    ],
+    "decisionDate": "2026-03-18",
+    "decisionDateRaw": "March 18, 2026",
+    "courtKind": "circuit",
+    "courtCode": "ca4",
+    "opinions": [
+      {
+        "caseNumbers": [
+          "25-1439"
+        ],
+        "packageId": "USCOURTS-ca4-25-01439",
+        "pdfUrl": "https://www.govinfo.gov/content/pkg/USCOURTS-ca4-25-01439/pdf/USCOURTS-ca4-25-01439-0.pdf",
+        "modsUrl": "https://www.govinfo.gov/metadata/pkg/USCOURTS-ca4-25-01439/mods.xml",
+        "source": "govinfo",
+        "publication": "published",
+        "publicationTerm": "published"
+      }
+    ],
+    "unresolvedNumbers": [],
+    "retrieved": "2027-01-02",
+    "status": "pdf",
+    "noteCode": "pdf-govinfo"
+  },
+  "25-7026": {
+    "docket": "25-7026",
+    "docketPageUrl": "https://www.supremecourt.gov/docket/docketfiles/html/public/25-7026.html",
+    "lowerCourt": "United States Court of Appeals for the Eleventh Circuit",
+    "caseNumbers": [
+      "25-12042"
+    ],
+    "decisionDate": "2026-02-18",
+    "decisionDateRaw": "February 18, 2026",
+    "courtKind": "circuit",
+    "courtCode": "ca11",
+    "opinions": [],
+    "unresolvedNumbers": [
+      "25-12042"
+    ],
+    "retrieved": "2027-01-02",
+    "status": "unavailable",
+    "noteCode": "govinfo-missing"
+  },
+  "26-104": {
+    "docket": "26-104",
+    "docketPageUrl": "https://www.supremecourt.gov/docket/docketfiles/html/public/26-104.html",
+    "lowerCourt": "United States Court of Appeals for the Second Circuit",
+    "caseNumbers": [
+      "25-3141"
+    ],
+    "decisionDate": "2026-04-28",
+    "decisionDateRaw": "April 28, 2026",
+    "courtKind": "circuit",
+    "courtCode": "ca2",
+    "opinions": [],
+    "unresolvedNumbers": [
+      "25-3141"
+    ],
+    "retrieved": "2027-01-02",
+    "status": "unavailable",
+    "noteCode": "govinfo-missing"
+  },
+  "26-12": {
+    "docket": "26-12",
+    "docketPageUrl": "https://www.supremecourt.gov/docket/docketfiles/html/public/26-12.html",
+    "lowerCourt": "United States Court of Appeals for the Fourth Circuit",
+    "caseNumbers": [
+      "23-1068"
+    ],
+    "decisionDate": "2026-02-03",
+    "decisionDateRaw": "February 3, 2026",
+    "courtKind": "circuit",
+    "courtCode": "ca4",
+    "opinions": [
+      {
+        "caseNumbers": [
+          "23-1068"
+        ],
+        "packageId": "USCOURTS-ca4-23-01068",
+        "pdfUrl": "https://www.govinfo.gov/content/pkg/USCOURTS-ca4-23-01068/pdf/USCOURTS-ca4-23-01068-0.pdf",
+        "modsUrl": "https://www.govinfo.gov/metadata/pkg/USCOURTS-ca4-23-01068/mods.xml",
+        "source": "govinfo",
+        "publication": "published",
+        "publicationTerm": "published"
+      }
+    ],
+    "unresolvedNumbers": [],
+    "retrieved": "2027-01-02",
+    "status": "pdf",
+    "noteCode": "pdf-govinfo"
+  },
+  "26-204": {
+    "docket": "26-204",
+    "docketPageUrl": "https://www.supremecourt.gov/docket/docketfiles/html/public/26-204.html",
+    "lowerCourt": "United States Court of Appeals for the Fifth Circuit",
+    "caseNumbers": [
+      "24-10760"
+    ],
+    "decisionDate": "2026-04-10",
+    "decisionDateRaw": "April 10, 2026",
+    "courtKind": "circuit",
+    "courtCode": "ca5",
+    "opinions": [
+      {
+        "caseNumbers": [
+          "24-10760"
+        ],
+        "packageId": "USCOURTS-ca5-24-10760",
+        "pdfUrl": "https://www.govinfo.gov/content/pkg/USCOURTS-ca5-24-10760/pdf/USCOURTS-ca5-24-10760-0.pdf",
+        "modsUrl": "https://www.govinfo.gov/metadata/pkg/USCOURTS-ca5-24-10760/mods.xml",
+        "source": "govinfo",
+        "publication": null,
+        "publicationTerm": null
+      }
+    ],
+    "unresolvedNumbers": [],
+    "retrieved": "2027-01-02",
+    "status": "pdf",
+    "noteCode": "pdf-govinfo"
   }
 }

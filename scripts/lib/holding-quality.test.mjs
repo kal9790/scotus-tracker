@@ -46,3 +46,30 @@ test("saved holdings stay when a refresh introduces run-together words", () => {
   assert.equal(holdingLooksDegraded(next.holding), true);
   assert.deepEqual(holdingDefects("Page Proof Pending Publication Still other features"), ["page-proof-header"]);
 });
+
+test("scattered page-proof tokens are a holding defect", () => {
+  const westVirginia = "sex-based classification is Page generally permissible—but Proof Pending not as applied to those Publication biological males";
+  const loper = "The Administrative Proof Procedure Pending Act requires Publication courts to exercise their independent judgment";
+  assert.equal(holdingLooksDegraded(westVirginia), true);
+  assert.equal(holdingLooksDegraded(loper), true);
+  assert.ok(holdingDefects(westVirginia).includes("page-proof-header"));
+  assert.ok(holdingDefects("where flesharing software companies promoted").some((defect) => defect.startsWith("ligature:")));
+});
+
+test("a saved holding stays when a refresh scatters the page-proof header", () => {
+  const previous = {
+    voteStatus: "complete",
+    holding: "The Administrative Procedure Act requires courts to exercise their independent judgment in deciding whether an agency has acted within its statutory authority.",
+    holdingLead: "The Administrative Procedure Act requires courts to exercise their independent judgment in deciding whether an agency has acted within its statutory authority.",
+    lineupSentence: "Roberts, C. J., delivered the opinion of the Court.",
+    justices: [{ lastName: "Roberts", role: "majority_author", wrote: true, disposition: "majority" }],
+    disposition: "Reversed",
+  };
+  const next = {
+    ...previous,
+    holding: "The Administrative Proof Procedure Pending Act requires Publication courts to exercise their independent judgment in deciding whether an agency has acted within its statutory authority.",
+    holdingLead: "The Administrative Proof Procedure Pending Act requires Publication courts to exercise their independent judgment in deciding whether an agency has acted within its statutory authority.",
+  };
+  const merged = mergeRefreshedOpinion(previous, next);
+  assert.equal(merged.opinion.holding, previous.holding);
+});

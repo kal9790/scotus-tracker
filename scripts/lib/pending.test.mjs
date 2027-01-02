@@ -172,6 +172,62 @@ test("the calendar index keeps only the requested term", () => {
   assert.equal(argumentCalendarLinks(INDEX, 2025)[0].url.endsWith("October2025.pdf"), true);
 });
 
+test("the February 2027 session keeps all seven calendar cases", () => {
+  const text = `
+SUPREME COURT OF THE UNITED STATES
+OCTOBER TERM 2026
+For the Session Beginning February 22, 2027
+Monday, February 22
+(1)
+26-104 SUKMANOWSKI V. BARBOSA
+DA CUNHA
+(2)
+25-7026 BERRY V. UNITED STATES
+Monday, March 1
+(1)
+26-12 ASSOCIATION FOR
+EDUCATION FAIRNESS V.
+MONTGOMERY COUNTY BD.
+OF EDUCATION
+Tuesday, February 23
+(3)
+25-1408 GOLDMAN SACHS BANK
+USA V. BROWN
+Tuesday, March 2
+(2)
+25-1103 U.S. DOGE SERVICE V.
+DISTRICT COURT FOR THE
+DISTRICT OF COLUMBIA
+Wednesday, February 24
+(4)
+25-1343 BLANCHE, ATT’Y GEN.
+V. OZURUMBA
+Wednesday, March 3
+(3)
+26-204 DEPARTMENT OF JUSTICE
+V. MCNUTT
+Court convenes at 10 a.m. December 28, 2026
+`;
+  const rows = parseArgumentCalendar(text);
+  assert.equal(rows.length, 7);
+  assert.equal(rows[0].sitting, "Session beginning February 22, 2027");
+  assert.equal(rows.find((row) => row.docket === "26-104").argued, "2027-02-22");
+  assert.equal(rows.find((row) => row.docket === "25-7026").name, "Berry v. United States");
+  assert.equal(rows.find((row) => row.docket === "25-1408").argued, "2027-02-23");
+  assert.equal(rows.find((row) => row.docket === "25-1343").argued, "2027-02-24");
+  assert.equal(rows.find((row) => row.docket === "26-12").argued, "2027-03-01");
+  assert.equal(rows.find((row) => row.docket === "25-1103").argued, "2027-03-02");
+  assert.equal(rows.find((row) => row.docket === "26-204").name, "Department of Justice v. Mcnutt");
+  const upcoming = selectPending({
+    argued: rows.map((row) => ({ ...row, term: 2026 })),
+    decided: [],
+    asOf: "2027-01-02",
+    term: 2026,
+  });
+  assert.equal(upcoming.upcoming.length, 7);
+  assert.equal(upcoming.pending.length, 0);
+});
+
 test("docket and term helpers", () => {
   assert.equal(normalizeDocket("25-238)"), "25-238");
   assert.equal(normalizeDocket("25–238"), "25-238");

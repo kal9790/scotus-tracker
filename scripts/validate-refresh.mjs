@@ -6,6 +6,11 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { holdingDefects } from "./lib/holding-quality.mjs";
 import { lowerCourtRefreshSafe } from "./lib/preserve-lower-court.mjs";
+import {
+  compareRefreshToBaseline,
+  counselInLineup,
+  extractionDefects,
+} from "./lib/refresh-quality.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
@@ -30,6 +35,9 @@ const lower = await readJson(path.join(root, "src", "data", "lower-courts.json")
 const previousLower = baselinePath("LOWER_COURTS")
   ? await readJsonIfPresent(baselinePath("LOWER_COURTS"))
   : null;
+const previousCases = baselinePath("CASES")
+  ? await readJsonIfPresent(baselinePath("CASES"))
+  : await readJsonIfPresent(path.join(root, "src", "data", "cases.json"));
 
 const failures = [];
 
@@ -40,6 +48,19 @@ for (const item of cases) {
       failures.push(`${item.docket} ${field}: ${defects.join(", ")}`);
     }
   }
+  if (counselInLineup(item.lineupSentence)) {
+    failures.push(`${item.docket} lineupSentence: counsel text`);
+  }
+  const fresh = extractionDefects(item);
+  for (const defect of fresh) {
+    if (defect.includes("page-proof-token") || defect.includes("dropped-ligature") || defect.includes("counsel")) {
+      failures.push(`${item.docket} ${defect}`);
+    }
+  }
+}
+
+if (baselinePath("CASES") && previousCases) {
+  failures.push(...compareRefreshToBaseline(previousCases, cases));
 }
 
 if (previousLower) {
@@ -49,7 +70,7 @@ if (previousLower) {
 
 if (failures.length) {
   console.error("Refresh validation failed:");
-  for (const failure of failures) console.error(`- ${failure}`);
+  for (const failure of [...new Set(failures)]) console.error(`- ${failure}`);
   process.exit(1);
 }
 

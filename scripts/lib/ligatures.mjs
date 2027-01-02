@@ -36,6 +36,7 @@ const SUPPLEMENTAL_WORDS = new Set([
   "factfinding",
   "feature",
   "features",
+  "file-sharing",
   "filing",
   "filings",
   "fit",
@@ -72,6 +73,7 @@ const NAME_LIGATURES = new Map([
 // ligature or a hyphen; the page itself still shows the ordinary spelling.
 const VERIFIED_TOKENS = new Map([
   ["fleatures", "features"],
+  ["flesharing", "file-sharing"],
   ["ineffcatious", "inefficacious"],
   ["americancontrolled", "American-controlled"],
   ["blockburgersurmounting", "Blockburger-surmounting"],
@@ -122,6 +124,18 @@ function candidatesFor(lower) {
     }
   }
   return [...found];
+}
+
+// "fle" is the leftover of the fi ligature in "file". Three-letter
+// tokens are normally left alone, but a hyphenated compound such as
+// "fle-sharing" has to restore that letter before the hyphen is judged.
+export function repairShortLigature(core) {
+  const lower = String(core || "").toLowerCase();
+  if (lower.length < 3 || lower.length > 3) return core;
+  if (isDictionaryWord(lower) || !lower.includes("f")) return core;
+  const found = candidatesFor(lower);
+  if (found.length !== 1) return core;
+  return applyCase(core, found[0]);
 }
 
 export function repairLigatureToken(core) {
@@ -241,10 +255,15 @@ export function isDictionaryWord(word) {
 // that happened to wrap ("aggregate-" / "benefits").
 // "con-fates" is the wrap of "conflates" after the fl ligature dropped.
 export function joinHyphenatedWords(leftWord, rightWord) {
-  const combined = `${leftWord}${rightWord}`;
+  const left = repairShortLigature(repairLigatureToken(leftWord).text);
+  const right = repairShortLigature(repairLigatureToken(rightWord).text);
+  const combined = `${left}${right}`;
   if (isDictionaryWord(combined)) return combined;
   const repaired = repairLigatureToken(combined);
   if (repaired.status === "replaced") return repaired.text;
+  if ((isDictionaryWord(left) || left.includes("-")) && isDictionaryWord(right)) {
+    return `${left}-${right}`;
+  }
   if (isDictionaryWord(leftWord) && isDictionaryWord(rightWord)) {
     return `${leftWord}-${rightWord}`;
   }
